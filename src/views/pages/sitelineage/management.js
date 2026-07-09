@@ -384,14 +384,14 @@ const Sitelineage = () => {
               <div>
                 <CAlert color="danger" visible={error.length > 0}>{error}</CAlert>
               </div>
-              <div className="d-flex flex-start align-items-center p-3 card-lineage-type">
+              <div className={"d-flex flex-start align-items-center p-3 card-lineage-type" + (Object.keys(siteCodes).length < 2 ? " disabled" : "")}>
                 <div className="me-5">
                   <h2 className="card-lineage-type-title">Type</h2>
                 </div>
                 <div>
                   <ul className="btn--list">
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_all"
                           checked={types.length === 5} onClick={(e)=>{changeTypes("All", e.currentTarget.checked)}} />
                         <label htmlFor="lineage_check_all" className="input-label badge badge--default">All
@@ -399,7 +399,7 @@ const Sitelineage = () => {
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_creation"
                           checked={types.includes("Creation")} onClick={()=>changeTypes("Creation")} />
                         <label htmlFor="lineage_check_creation" className="input-label badge badge--lineage creation">Creation
@@ -407,7 +407,7 @@ const Sitelineage = () => {
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_deletion"
                           checked={types.includes("Deletion")} onClick={()=>changeTypes("Deletion")} />
                         <label htmlFor="lineage_check_deletion" className="input-label badge badge--lineage deletion">Deletion
@@ -415,7 +415,7 @@ const Sitelineage = () => {
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_split"
                           checked={types.includes("Split")} onClick={()=>changeTypes("Split")} />
                         <label htmlFor="lineage_check_split" className="input-label badge badge--lineage split">Split
@@ -423,7 +423,7 @@ const Sitelineage = () => {
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_merge"
                           checked={types.includes("Merge")} onClick={()=>changeTypes("Merge")} />
                         <label htmlFor="lineage_check_merge" className="input-label badge badge--lineage merge">Merge
@@ -431,7 +431,7 @@ const Sitelineage = () => {
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length < 2}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="lineage_check_recode"
                           checked={types.includes("Recode")} onClick={()=>changeTypes("Recode")} />
                         <label htmlFor="lineage_check_recode" className="input-label badge badge--lineage recode">Recode

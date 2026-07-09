@@ -269,26 +269,26 @@ const Releases = () => {
                 }
               </div>
             }
-            <div className="d-flex flex-start align-items-center p-3 card-lineage-type">
+            <div className={"d-flex flex-start align-items-center p-3 card-lineage-type" + (Object.keys(siteCodes).length === 0 ? " disabled" : "")}>
                 <div className="me-5">
                   <h2 className="card-lineage-type-title">Filter by</h2>
                 </div>
                 <div>
                   <ul className="btn--list">
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length === 0}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="edition_check_justification" checked={filters.justification} onClick={(e)=>changeFilter("justification", e.currentTarget.checked)} />
                         <label htmlFor="edition_check_justification" className="input-label badge color--default">Justification missing</label>
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length === 0}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="edition_check_edited" checked={filters.edited} onClick={(e)=>changeFilter("edited", e.currentTarget.checked)} />
                         <label htmlFor="edition_check_edited" className="input-label badge color--default">Edited</label>
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={Object.keys(siteCodes).length === 0}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="edition_check_sci" checked={filters.sci} onClick={(e)=>changeFilter("sci", e.currentTarget.checked)} />
                         <label htmlFor="edition_check_sci" className="input-label badge color--default">SCI (Type B+C)</label>
                       </div>

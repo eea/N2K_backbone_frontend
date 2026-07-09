@@ -59,8 +59,6 @@ export class ModalChanges extends Component {
     this.errorLoadingDocuments = false;
     this.errorLoadingRelease = false;
 
-    this.changingStatus = false;
-
     this.versionChanged = false;
     this.currentVersion = props.version;
 
@@ -96,6 +94,7 @@ export class ModalChanges extends Component {
       regions: [],
       types: [],
       updatingData: false,
+      changingStatus: null,
       modalValues: {
         visibility: false,
         close: () => {
@@ -159,6 +158,9 @@ export class ModalChanges extends Component {
       fields: {},
       siteTypeValue: "",
       siteRegionValue: "",
+      errorLoading: false,
+      updatingData: false,
+      changingStatus: null,
     });
     this.props.close();
   }
@@ -1573,11 +1575,26 @@ export class ModalChanges extends Component {
           </CModalBody>
           <CModalFooter>
             <div className="d-flex w-100 justify-content-between">
-              {data.Status === 'Pending' && <CButton disabled={this.changingStatus} className="red" color="secondary" onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.rejectChangesModal(true), true) : this.rejectChangesModal()}>Reject Changes</CButton>}
+              {data.Status === 'Pending' && 
+                <CButton disabled={this.state.changingStatus !== null} className="red" color="secondary" 
+                  onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.rejectChangesModal(true), true) : this.rejectChangesModal()}>
+                  {this.state.changingStatus === "reject" ? (<><CSpinner size="sm" className="me-2" />Rejecting changes</>) : "Reject Changes"}
+                </CButton>
+              }
               {data.Status === 'Pending' && this.state.activeKey === 2 && <span className="button-text">When accepting, the submitted area will replace the current one</span>}
-              {data.Status === 'Pending' && <CButton disabled={this.changingStatus} className="green" color="primary" onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.acceptChangesModal(true), true) : this.acceptChangesModal()}>Accept Changes</CButton>}
+              {data.Status === 'Pending' && 
+                <CButton disabled={this.state.changingStatus !== null} className="green" color="primary" 
+                  onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.acceptChangesModal(true), true) : this.acceptChangesModal()}>
+                  {this.state.changingStatus === "accept" ? (<><CSpinner size="sm" className="me-2" />Accepting changes</>) : "Accept Changes"}
+                </CButton>
+              }
               {data.Status !== 'Pending' && this.state.activeKey !== 3 && <span className="button-text">You can revert the changes</span>}
-              {data.Status !== 'Pending' && this.state.activeKey !== 3 && <CButton disabled={this.changingStatus} color="primary" onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.backToPendingModal(true), true) : this.backToPendingModal()}>Back to Pending</CButton>}
+              {data.Status !== 'Pending' && this.state.activeKey !== 3 && 
+                <CButton disabled={this.state.changingStatus !== null} color="primary" 
+                  onClick={() => this.checkUnsavedChanges() ? this.messageBeforeClose(() => this.backToPendingModal(true), true) : this.backToPendingModal()}>
+                  {this.state.changingStatus === "pending" ? (<><CSpinner size="sm" className="me-2" />Sending Back to pending</>) : "Back to Pending"}
+                </CButton>
+              }
               {data.Status !== 'Pending' && this.state.activeKey === 3 &&
                 <>
                   <CButton className="red" color="secondary" disabled={this.state.updatingData} onClick={() => this.closeModal()}>Cancel</CButton>
@@ -1826,23 +1843,22 @@ export class ModalChanges extends Component {
   }
 
   acceptChangesModal(clean) {
-    this.changingStatus = true;
     if (clean) {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Accept Changes",
       "This will accept all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be accepted: " + this.state.data.AffectedSites : ""),
-      "Continue", () => this.acceptChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.showErrorMessage("general", "Error accepting changes"); console.log(e)}),
-      "Cancel", () => { this.changingStatus = false });
+      "Continue", () => this.acceptChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error accepting changes"); console.log(e)}),
+      "Cancel", () => { this.setState({ changingStatus: null }); });
   }
 
   acceptChanges(changes) {
+    this.setState({ changingStatus: "accept" });
     return this.props.accept(changes)
       .then((data) => {
-        this.changingStatus = false;
         if (data?.Success) {
           this.resetLoading();
-          this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "" });
+          this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "", changingStatus: null });
         } else {
           throw("The service returned Success: false")
         }
@@ -1850,23 +1866,22 @@ export class ModalChanges extends Component {
   }
 
   rejectChangesModal(clean) {
-    this.changingStatus = true;
     if (clean) {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Reject Changes",
       "This will reject all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be rejected: " + this.state.data.AffectedSites : ""),
-      "Continue", () => this.rejectChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.showErrorMessage("general", "Error rejecting changes"); console.log(e)}),
-      "Cancel", () => { this.changingStatus = false })
+      "Continue", () => this.rejectChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error rejecting changes"); console.log(e)}),
+      "Cancel", () => { this.setState({ changingStatus: null }) })
   }
 
   rejectChanges(changes) {
+    this.setState({ changingStatus: "reject" });
     return this.props.reject(changes)
       .then(data => {
-        this.changingStatus = false;
         if (data?.Success) {
           this.resetLoading();
-          this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "" });
+          this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "", changingStatus: null });
         } else {
           throw("The service returned Success: false")
         }
@@ -1874,14 +1889,13 @@ export class ModalChanges extends Component {
   }
 
   backToPendingModal(clean) {
-    this.changingStatus = true;
     if (clean) {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Back to Pending",
       "This will set the changes back to Pending" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + this.state.data.AffectedSites : ""),
-      "Continue", () => this.setBackToPending()?.catch(e => {this.showErrorMessage("general", "Error setting changes back to pending"); console.log(e)}),
-      "Cancel", () => { this.changingStatus = false })
+      "Continue", () => this.setBackToPending()?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error setting changes back to pending"); console.log(e)}),
+      "Cancel", () => { this.setState({ changingStatus: null }) })
   }
 
   async getCurrentVersion() {
@@ -1900,20 +1914,20 @@ export class ModalChanges extends Component {
   }
 
   setBackToPending() {
+    this.setState({ changingStatus: "pending" });
     let controlResult = (data) => {
-      this.changingStatus = false;
       if (data?.Success) {
         this.versionChanged = true;
         this.currentVersion = data.Data[0].VersionId;
         this.resetLoading();
-        this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "" });
+        this.setState({ data: {}, fields: {}, loading: true, siteTypeValue: "", siteRegionValue: "", changingStatus: null });
       } else {
           throw("The service returned Success: false")
       }
     }
 
     if(this.state.data.Status === "Accepted" && !this.isSiteDeleted()) {
-      this.getCurrentVersion().then(version => {
+      return this.getCurrentVersion().then(version => {
         return this.props.backToPending(version)
           .then((data) => {
             controlResult(data);

@@ -72,6 +72,32 @@
         "description": ""
       }
     ],
+    "clockwork": [
+      {
+        "path": "/#/clockwork/overview",
+        "name": "Date Overview",
+        "option": "overview",
+        "description": ""
+      },
+      {
+        "path": "/#/clockwork/management",
+        "name": "Date Management",
+        "option": "management",
+        "description": ""
+      },
+      {
+        "path": "/#/clockwork/history",
+        "name": "Edition History",
+        "option": "history",
+        "description": ""
+      },
+      {
+        "path": "/#/clockwork/report",
+        "name": "Report",
+        "option": "report",
+        "description": ""
+      }
+    ],
     "releases": [
       {
         "path": "/#/releases/management",
