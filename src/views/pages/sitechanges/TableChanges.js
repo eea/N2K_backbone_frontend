@@ -756,10 +756,10 @@ const IndeterminateCheckbox = React.forwardRef(
           return {
             review: ()=>openModal(row.original),
             accept: ()=>props.updateModalValues("Accept Changes",
-              "This will accept all the site changes" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be accepted: " + row.original.AffectedSites : ""),
+              "This will accept all the site changes" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be accepted: " + row.original.AffectedSites.split(",").join(", ") : ""),
               "Continue", ()=>acceptChanges(row.original, true).catch(e => {props.showErrorMessage("Accept changes"); console.log(e)}), "Cancel", ()=>{}),
             reject: ()=>props.updateModalValues("Reject Changes",
-              "This will reject all the site changes" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be rejected: " + row.original.AffectedSites : ""),
+              "This will reject all the site changes" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be rejected: " + row.original.AffectedSites.split(",").join(", ") : ""),
               "Continue", ()=>rejectChanges(row.original, true).catch(e => {props.showErrorMessage("Reject changes"); console.log(e)}), "Cancel", ()=>{}),
             mark: ()=>props.updateModalValues(`${toggleMark} Changes`, `This will ${toggleMark.toLowerCase()} all the site changes`, "Continue", ()=>switchMarkChanges(row.original), "Cancel", ()=>{}),
           }
@@ -767,7 +767,7 @@ const IndeterminateCheckbox = React.forwardRef(
           return {
             review: ()=>openModal(row.original),
             backPending: ()=>props.updateModalValues("Back to Pending",
-              "This will set the changes back to Pending" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + row.original.AffectedSites : ""),
+              "This will set the changes back to Pending" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + row.original.AffectedSites.split(",").join(", ") : ""),
               "Continue", ()=>setBackToPending(row.original, true).catch(e => {props.showErrorMessage("Back to pending"); console.log(e)}), "Cancel", ()=>{}),
             edition: ()=>openModal(row.original, 3),
           }
@@ -775,7 +775,7 @@ const IndeterminateCheckbox = React.forwardRef(
           return {
             review: ()=>openModal(row.original),
             backPending: ()=>props.updateModalValues("Back to Pending",
-              "This will set the changes back to Pending" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + row.original.AffectedSites : ""),
+              "This will set the changes back to Pending" + (row.original.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + row.original.AffectedSites.split(",").join(", ") : ""),
               "Continue", ()=>setBackToPending(row.original, true).catch(e => {props.showErrorMessage("Back to pending"); console.log(e)}), "Cancel", ()=>{}),
           }
         default:

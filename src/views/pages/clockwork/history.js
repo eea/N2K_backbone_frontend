@@ -5,8 +5,8 @@ import ConfigData from '../../../config.json';
 import UtilsData from '../../../data/utils.json';
 import { DataLoader } from '../../../components/DataLoader';
 import { ModalHistory } from './ModalHistory';
+import { ConfirmationModal } from './components/ConfirmationModal';
 import TableHistory from './TableHistory';
-import Turnstone from 'turnstone';
 import justificationRequiredImg from './../../../assets/images/exclamation.svg'
 
 import {
@@ -325,6 +325,7 @@ const Sitelineage = () => {
         editionId={modalItem.Id}
         updateModalValues={updateModalValues}
       />
+      <ConfirmationModal modalValues={modalValues}/>
     </>
   )
 }

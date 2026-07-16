@@ -297,7 +297,7 @@ const Report = () => {
                     <li>
                       <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="edition_check_expiredDate" checked={filters.expiredDate} onClick={(e)=>changeFilter("expiredDate", e.currentTarget.checked)} />
-                        <label htmlFor="edition_check_expiredDate" className="input-label badge color--default">More than 6 years difference</label>
+                        <label htmlFor="edition_check_expiredDate" className="input-label badge color--default">SAC date delayed</label>
                       </div>
                     </li>
                     </ul>

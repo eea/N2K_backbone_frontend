@@ -1847,7 +1847,7 @@ export class ModalChanges extends Component {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Accept Changes",
-      "This will accept all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be accepted: " + this.state.data.AffectedSites : ""),
+      "This will accept all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be accepted: " + this.state.data.AffectedSites.split(",").join(", ") : ""),
       "Continue", () => this.acceptChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error accepting changes"); console.log(e)}),
       "Cancel", () => { this.setState({ changingStatus: null }); });
   }
@@ -1870,7 +1870,7 @@ export class ModalChanges extends Component {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Reject Changes",
-      "This will reject all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be rejected: " + this.state.data.AffectedSites : ""),
+      "This will reject all the site changes" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be rejected: " + this.state.data.AffectedSites.split(",").join(", ") : ""),
       "Continue", () => this.rejectChanges({"SiteCode": this.props.item, "Version": this.versionChanged ? this.currentVersion : this.props.version})?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error rejecting changes"); console.log(e)}),
       "Cancel", () => { this.setState({ changingStatus: null }) })
   }
@@ -1893,7 +1893,7 @@ export class ModalChanges extends Component {
       this.cleanUnsavedChanges();
     }
     this.props.updateModalValues("Back to Pending",
-      "This will set the changes back to Pending" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + this.state.data.AffectedSites : ""),
+      "This will set the changes back to Pending" + (this.state.data.AffectedSites ? ", including lineage changes. Those sites related to this by lineage changes will also be set back to pending: " + this.state.data.AffectedSites.split(",").join(", ") : ""),
       "Continue", () => this.setBackToPending()?.catch(e => {this.setState({ changingStatus: null }); this.showErrorMessage("general", "Error setting changes back to pending"); console.log(e)}),
       "Cancel", () => { this.setState({ changingStatus: null }) })
   }
