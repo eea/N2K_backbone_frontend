@@ -27,6 +27,10 @@ const SiteEdition = React.lazy(() => import('./views/pages/releases/siteedition'
 const LineageOverview = React.lazy(() => import('./views/pages/sitelineage/overview'))
 const LineageManagement = React.lazy(() => import('./views/pages/sitelineage/management'))
 const LineageHistory = React.lazy(() => import('./views/pages/sitelineage/history'))
+const ClockworkOverview = React.lazy(() => import('./views/pages/clockwork/overview'))
+const ClockworkManagement = React.lazy(() => import('./views/pages/clockwork/management'))
+const ClockworkHistory = React.lazy(() => import('./views/pages/clockwork/history'))
+const ClockworkReport = React.lazy(() => import('./views/pages/clockwork/report'))
 const ShareSite = React.lazy(() => import('./views/pages/sitechanges/sharesite'))
 const ReportingPeriod = React.lazy(() => import('./views/pages/reportingperiod/reportingperiod'))
 const SDF = React.lazy(() => import('./views/pages/sdf/sdf'))
@@ -61,6 +65,10 @@ const routes = [
   { path: '/sitelineage/overview', exact: true, name: 'SiteLineage', component: LineageOverview },
   { path: '/sitelineage/management', exact: true, name: 'SiteLineage', component: LineageManagement },
   { path: '/sitelineage/history', exact: true, name: 'SiteLineage', component: LineageHistory },
+  { path: '/clockwork/overview', exact: true, name: 'Clockwork', component: ClockworkOverview },
+  { path: '/clockwork/management', exact: true, name: 'Clockwork', component: ClockworkManagement },
+  { path: '/clockwork/history', exact: true, name: 'Clockwork', component: ClockworkHistory },
+  { path: '/clockwork/report', exact: true, name: 'Clockwork', component: ClockworkReport },
   { path: '/sharesite', exact: true, name: 'Share', component: ShareSite },
   { path: '/reportingperiod', exact: true, name: 'ReportingPeriod', component: ReportingPeriod },
   { path: '/sdf', exact: true, name: 'SDF', component: SDF},
