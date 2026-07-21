@@ -165,6 +165,14 @@ export class ModalHistory extends Component {
     return this.props.visible;
   }
 
+  isDocumentsLoading() {
+    return Array.isArray(this.state.documents) && this.state.documents.length === 0;
+  }
+
+  isCommentsLoading() {
+    return Array.isArray(this.state.comments) && this.state.comments.length === 0;
+  }
+
   renderModal() {
     return(
       <>
@@ -242,8 +250,7 @@ export class ModalHistory extends Component {
   loadComments() {
     if (this.isVisible()) {
       this.isCommentsLoaded = true;
-      let siteData = {SiteCode: "AT1211A00", Version: 1};
-      this.dl.fetch(ConfigData.GET_SITE_COMMENTS + `siteCode=${siteData.SiteCode}&version=${siteData.Version}`)
+      this.dl.fetch(ConfigData.CLOCKWORK_GET_COMMENTS + "?id=" + this.props.editionId)
         .then(response => response.json())
         .then(data => {
           if (data?.Success) {
@@ -256,8 +263,7 @@ export class ModalHistory extends Component {
   loadDocuments() {
     if (this.isVisible()) {
       this.isDocumentsLoaded = true;
-      let siteData = {SiteCode: "AT1211A00", Version: 1};
-      this.dl.fetch(ConfigData.GET_ATTACHED_FILES + `siteCode=${siteData.SiteCode}&version=${siteData.Version}`)
+      this.dl.fetch(ConfigData.CLOCKWORK_GET_DOCUMENTS + "?id=" + this.props.editionId)
         .then(response => response.json())
         .then(data => {
           if (data?.Success) {
@@ -290,6 +296,8 @@ export class ModalHistory extends Component {
             </div>
             {this.errorLoadingDocuments ?
               <CAlert color="danger">Error loading documents</CAlert>
+              : this.isDocumentsLoading() ?
+              <div className="loading-container"><em>Loading...</em></div>
               :
               <CCard className="document--list">
                 {this.renderDocuments()}
@@ -303,6 +311,8 @@ export class ModalHistory extends Component {
                 </div>
                 {this.errorLoadingComments ?
                   <CAlert color="danger">Error loading comments</CAlert>
+                  : this.isCommentsLoading() ?
+                  <div className="loading-container"><em>Loading...</em></div>
                   :
                   <CCard className="comment--list">
                     {this.renderComments()}
@@ -559,14 +569,12 @@ export class ModalHistory extends Component {
       this.showMessage("Add a comment");
       return;
     }
-    let siteData = {SiteCode: "AT1211A00", Version: 1};
     let body = {
-      SiteCode: siteData.SiteCode,
-      Version: siteData.Version,
+      IdHeader: this.props.editionId,
       Comments: comment,
       Date: currentDate,
     }
-    this.sendRequest(ConfigData.ADD_COMMENT, "POST", body)
+    this.sendRequest(ConfigData.CLOCKWORK_ADD_COMMENTS, "POST", body)
       .then(response => response.json())
       .then((data) => {
         if (data?.Success) {
@@ -574,22 +582,20 @@ export class ModalHistory extends Component {
           let cmts = this.state.comments === "noData" ? [] : this.state.comments;
           cmts.push({
             Comments: comment,
-            SiteCode: siteData.SiteCode,
-            Version: siteData.Version,
             Id: commentId,
+            IdHeader: this.props.editionId,
             Date: currentDate,
             Owner: data.Data.find(a => a.Id === commentId).Owner,
           })
           this.setState({ comments: cmts, newComment: false })
         } else { this.showMessage("Error adding comment") }
       });
-    this.loadComments();
   }
 
   saveComment(id, input, comment, target) {
     let body = this.state.comments.find(a => a.Id === id);
     body.Comments = comment;
-    this.sendRequest(ConfigData.UPDATE_COMMENT, "PUT", body)
+    this.sendRequest(ConfigData.CLOCKWORK_UPDATE_COMMENTS, "PUT", body)
       .then((data) => {
         if (data?.ok) {
           this.readResponse(data.body).then((json) => this.setState({ comments: json.Data }));
@@ -598,7 +604,6 @@ export class ModalHistory extends Component {
           target.innerText = "Edit";
         } else { this.showMessage("Error saving comment") }
       })
-    this.loadComments();
   }
 
   deleteCommentMessage(target) {
@@ -613,7 +618,7 @@ export class ModalHistory extends Component {
     if (target) {
       let input = target.closest(".comment--item").querySelector("textarea");
       let id = parseInt(input.getAttribute("id"));
-      this.sendRequest(ConfigData.DELETE_COMMENT, "DELETE", id)
+      this.sendRequest(ConfigData.CLOCKWORK_DELETE_COMMENTS + "?commentId=" + id, "DELETE", "")
         .then((data) => {
           if (data?.ok) {
             let cmts = this.state.comments.filter(e => e.Id !== id);
@@ -671,7 +676,7 @@ export class ModalHistory extends Component {
           lastYear = currentYear;
         }
         const name = d.OriginalName ?? d.Path;
-        docs.push(this.createDocumentElement(d.Id, name, d.ImportDate, d.Username, d.Comment, d.Edited, d.EditedDate, d.EditedBy))
+        docs.push(this.createDocumentElement(d.ID, name, d.ImportDate, d.Username, d.Comment, d.Edited, d.EditedDate, d.EditedBy))
       })
     }
     return (
@@ -762,7 +767,7 @@ export class ModalHistory extends Component {
   }
 
   saveDocumentComment(id, input, comment, target) {
-    this.sendRequest(ConfigData.UPDATE_ATTACHED_FILE + "?justificationId=" + id + "&comment=" + comment, "DELETE", "")
+    this.sendRequest(ConfigData.CLOCKWORK_UPDATE_DOCUMENTS + "?documentId=" + id + "&comment=" + comment, "DELETE", "")
       .then((data) => {
         if (data?.ok) {
           this.readResponse(data.body).then((json) => this.setState({ documents: json.Data }));
@@ -771,7 +776,6 @@ export class ModalHistory extends Component {
           target.innerText = "Edit";
         } else { this.showMessage("Error saving document comment") }
       })
-    this.loadDocuments();
   }
 
   deleteDocumentMessage(target) {
@@ -786,10 +790,10 @@ export class ModalHistory extends Component {
     if (target) {
       let doc = target.closest(".document--item");
       let id = parseInt(doc.getAttribute("doc_id"));
-      this.sendRequest(ConfigData.DELETE_ATTACHED_FILE + "?justificationId=" + id, "DELETE", "")
+      this.sendRequest(ConfigData.CLOCKWORK_DELETE_DOCUMENTS + "?documentId=" + id, "DELETE", "")
         .then((data) => {
           if (data?.ok) {
-            let docs = this.state.documents.filter(e => e.Id !== id);
+            let docs = this.state.documents.filter(e => e.ID !== id);
             this.setState({ documents: docs.length > 0 ? docs : "noData" });
           } else { this.showMessage("Error deleting document") }
         });
@@ -822,9 +826,7 @@ export class ModalHistory extends Component {
     const chunkSize = UtilsData.CHUNK_SIZE;
     const totalChunks = Math.ceil(this.state.selectedFile.size / chunkSize);
     const uploadId = 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    let siteData = {SiteCode: "AT1211A00", Version: 1};
-    const siteCode = siteData.SiteCode;
-    const version = siteData.Version;
+    const id = this.props.editionId
     const comment = document.querySelector(".document--new .document--comment textarea")?.value ?? "";
 
     this.setState({ uploadingDocument: true });
@@ -837,7 +839,7 @@ export class ModalHistory extends Component {
         const form = new FormData();
         form.append('chunk', chunk, this.state.selectedFile.name);
         const res = await this.dl.fetch(
-          ConfigData.ATTACHED_FILE_UPLOAD_CHUNK + "?uploadId=" + uploadId + "&chunkIndex=" + i,
+          ConfigData.CLOCKWORK_DOCUMENTS_UPLOAD_CHUNK + "?uploadId=" + uploadId + "&chunkIndex=" + i,
           { method: 'POST', body: form, headers: {} }
         );
         if (!res.ok) {
@@ -846,7 +848,7 @@ export class ModalHistory extends Component {
         }
       }
       const finalRes = await this.dl.fetch(
-        ConfigData.ATTACHED_FILE_FINALIZE_UPLOAD + "?uploadId=" + uploadId + "&fileName=" + encodeURIComponent(this.state.selectedFile.name) + "&sitecode=" + siteCode + "&version=" + version + "&comment=" + encodeURIComponent(comment),
+        ConfigData.CLOCKWORK_DOCUMENTS_UPLOAD_FINALIZE + "?uploadId=" + uploadId + "&fileName=" + encodeURIComponent(this.state.selectedFile.name) + "&IdHeader=" + id + "&comment=" + encodeURIComponent(comment),
         { method: 'POST', headers: {} }
       );
       if (!finalRes.ok) {
@@ -856,12 +858,11 @@ export class ModalHistory extends Component {
       const data = await finalRes.json();
       if (data?.Success) {
         let docs = this.state.documents === "noData" ? [] : this.state.documents;
-        let newDocs = data.Data.filter(({ Id: id1 }) => !docs.some(({ Id: id2 }) => id2 === id1));
+        let newDocs = data.Data.filter(({ ID: id1 }) => !docs.some(({ ID: id2 }) => id2 === id1));
         for (let doc of newDocs) {
           docs.push({
-            Id: doc.Id,
-            SiteCode: siteCode,
-            Version: version,
+            ID: doc.ID,
+            IdHeader: this.props.editionId,
             Path: doc.Path,
             Username: doc.Username,
             ImportDate: doc.ImportDate,

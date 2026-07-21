@@ -59,6 +59,7 @@ export class ModalManagement extends Component {
       message: "",
       fieldChanged: false,
       updatingData: false,
+      editionId: null,
       modalValues : {
         visibility: false,
         close: () => {
@@ -130,6 +131,7 @@ export class ModalManagement extends Component {
       lineage: {},
       message: "",
       fieldChanged: false,
+      editionId: null,
     });
   }
 
@@ -162,9 +164,20 @@ export class ModalManagement extends Component {
     return this.props.selectedCodes && this.props.selectedCodes.length === 1;
   }
 
+  getEditionId() {
+    return this.state.editionId ?? this.props.selectedCodes[0]?.Id ?? null;
+  }
+
   canManageAttachments() {
-    let site = this.props.selectedCodes[0];
-    return this.isSingleSelected() && !!site.DecisionCode && !!site.ConfDate;
+    return this.isSingleSelected() && this.getEditionId() !== null;
+  }
+
+  isDocumentsLoading() {
+    return Array.isArray(this.state.documents) && this.state.documents.length === 0;
+  }
+
+  isCommentsLoading() {
+    return Array.isArray(this.state.comments) && this.state.comments.length === 0;
   }
 
   isLineage() {
@@ -198,14 +211,16 @@ export class ModalManagement extends Component {
                 Documents & Comments
               </CNavLink>
             </CNavItem>
-            <CNavItem>
-              <CNavLink
-                active={this.state.activeKey === 3}
-                onClick={() => this.setActiveKey(3)}
-              >
-                Site Lineage
-              </CNavLink>
-            </CNavItem>
+            {this.isSingleSelected() && this.isLineage() && (
+              <CNavItem>
+                <CNavLink
+                  active={this.state.activeKey === 3}
+                  onClick={() => this.setActiveKey(3)}
+                >
+                  Site Lineage
+                </CNavLink>
+              </CNavItem>
+            )}
           </CNav>
           <CTabContent>
             {this.renderFields()}
@@ -230,16 +245,16 @@ export class ModalManagement extends Component {
 
   render() {
     if (this.isVisible() && this.isSingleSelected()) {
-      if (!this.isCommentsLoaded)
+      if (!this.isCommentsLoaded && this.canManageAttachments())
         this.loadComments();
-      if (!this.isDocumentsLoaded)
+      if (!this.isDocumentsLoaded && this.canManageAttachments())
         this.loadDocuments();
       if (this.isLineage() && !this.isLineageLoaded)
         this.loadLineage();
     }
     return(
       <>
-        <CModal scrollable={this.isSingleSelected() || undefined} size={this.isSingleSelected() ? "xl" : undefined} alignment={!this.isSingleSelected() ? "center" : undefined} visible={this.isVisible()} backdrop="static" onClose={()=>this.closeModal()}>
+        <CModal scrollable="true" size="xl" visible={this.isVisible()} backdrop="static" onClose={()=>this.closeModal()}>
           {this.isVisible() && this.renderModal()}
         </CModal>
       </>
@@ -249,8 +264,7 @@ export class ModalManagement extends Component {
   loadComments() {
     if (this.isVisible() && this.isSingleSelected()) {
       this.isCommentsLoaded = true;
-      let siteData = this.props.selectedCodes[0];
-      this.dl.fetch(ConfigData.GET_SITE_COMMENTS + `siteCode=${siteData.SiteCode}&version=${siteData.Version}`)
+      this.dl.fetch(ConfigData.CLOCKWORK_GET_COMMENTS + "?id=" + this.getEditionId())
         .then(response => response.json())
         .then(data => {
           if (data?.Success) {
@@ -263,8 +277,7 @@ export class ModalManagement extends Component {
   loadDocuments() {
     if (this.isVisible() && this.isSingleSelected()) {
       this.isDocumentsLoaded = true;
-      let siteData = this.props.selectedCodes[0];
-      this.dl.fetch(ConfigData.GET_ATTACHED_FILES + `siteCode=${siteData.SiteCode}&version=${siteData.Version}`)
+      this.dl.fetch(ConfigData.CLOCKWORK_GET_DOCUMENTS + "?id=" + this.getEditionId())
         .then(response => response.json())
         .then(data => {
           if (data?.Success) {
@@ -301,20 +314,33 @@ export class ModalManagement extends Component {
   }
 
   renderFields() {
+    let alreadyConfirmedCount = this.props.selectedCodes.filter(s => s.DecisionCode && s.ConfDate).length;
     return (
       <CTabPane role="tabpanel" aria-labelledby="home-tab" visible={this.state.activeKey === 1}>
         <CForm id="siteedition_form">
           <CRow className="py-3">
-            {(this.state.notValidField.length > 0) &&
+            {this.state.notValidField.length > 0 &&
               <CAlert color="danger">
                 {this.state.notValidField}
               </CAlert>
             }
             <div className="release-group">
               {!this.isSingleSelected() && (
-                <div>
-                  {this.props.selectedCodes[0].SiteCode} - {this.props.selectedCodes[0].SiteName}
-                </div>
+                <>
+                  <CRow className="px-3 mb-4">
+                    {alreadyConfirmedCount > 0 &&
+                      <CAlert color="primary" className="mb-2">
+                        {alreadyConfirmedCount} of {this.props.selectedCodes.length} selected sites already have a decision code and confirmed date. These will be overwritten.
+                      </CAlert>
+                    }
+                    <div className="mb-2">
+                      <b>{this.props.selectedCodes.length}</b> sites selected
+                    </div>
+                    <div>
+                      {this.props.selectedCodes.map(a => <div>{a.SiteCode} - {a.SiteName}</div>)}
+                    </div>
+                  </CRow>
+                </>
               )}
               <CForm id="release_form">
                 {this.isSingleSelected() && (
@@ -352,13 +378,20 @@ export class ModalManagement extends Component {
                       placeholder="Code of the decision"
                       autoComplete="off"
                       onChange={(e) => this.onChangeField(e)}
-                      defaultValue={this.props.selectedCodes[0].DecisionCode}
+                      defaultValue={this.isSingleSelected() ? this.props.selectedCodes[0].DecisionCode : null}
                     />
                   </CCol>
                   <CCol>
                     <label className="mb-3">SCI confirmed date</label><span className="mandatory">*</span>
                     <div className="input-date">
-                      <input type="date" name="ConfDate" placeholder="dd/mm/yyyy" required onChange={(e) => this.onChangeField(e)} defaultValue={this.props.selectedCodes[0].ConfDate}/>
+                      <input
+                        type="date"
+                        name="ConfDate"
+                        placeholder="dd/mm/yyyy"
+                        required
+                        onChange={(e) => this.onChangeField(e)}
+                        defaultValue={this.isSingleSelected() ? this.props.selectedCodes[0].ConfDate : null}
+                      />
                     </div>
                   </CCol>
                 </CRow>
@@ -374,13 +407,9 @@ export class ModalManagement extends Component {
     return (
       <CTabPane role="tabpanel" aria-labelledby="profile-tab" visible={this.state.activeKey === 2}>
         <CRow className="py-3">
-          {!this.isSingleSelected() ? (
-            <CCol xs={12}>
-              <em>Select a single site to manage its documents and comments.</em>
-            </CCol>
-          ) : !this.canManageAttachments() ? (
-            <CCol xs={12}>
-              <em>Assign a decision code before uploading documents and comments</em>
+          {!this.canManageAttachments() ? (
+            <CCol>
+              <p className="text-center mt-5">Assign a decision code before uploading documents and comments</p>
             </CCol>
           ) : (
             <>
@@ -391,6 +420,8 @@ export class ModalManagement extends Component {
                 </div>
                 {this.errorLoadingDocuments ?
                   <CAlert color="danger">Error loading documents</CAlert>
+                  : this.isDocumentsLoading() ?
+                  <div className="loading-container"><em>Loading...</em></div>
                   :
                   <CCard className="document--list">
                     {this.renderDocuments()}
@@ -404,6 +435,8 @@ export class ModalManagement extends Component {
                 </div>
                 {this.errorLoadingComments ?
                   <CAlert color="danger">Error loading comments</CAlert>
+                  : this.isCommentsLoading() ?
+                  <div className="loading-container"><em>Loading...</em></div>
                   :
                   <CCard className="comment--list">
                     {this.renderComments()}
@@ -448,7 +481,7 @@ export class ModalManagement extends Component {
       this.showMessage("Add confirmed date");
       document.querySelector("#release_form input[name='ConfDate']").classList.add('invalidField');
     }
-    else if(this.isSingleSelected() && this.isConfDateAfterDesigDate(body.ConfDate)) {
+    else if(this.isConfDateAfterDesigDate(body.ConfDate)) {
       this.showMessage("SCI confirmed date can't be later than SAC designated date");
       document.querySelector("#release_form input[name='ConfDate']").classList.add('invalidField');
     }
@@ -458,9 +491,7 @@ export class ModalManagement extends Component {
   };
 
   isConfDateAfterDesigDate(confDate) {
-    let site = this.props.selectedCodes[0];
-    if (!site.DesigDate) return false;
-    return new Date(confDate) > new Date(site.DesigDate);
+    return this.props.selectedCodes.some(site => site.DesigDate && new Date(confDate) > new Date(site.DesigDate));
   }
 
   onChangeField(e) {
@@ -576,14 +607,12 @@ export class ModalManagement extends Component {
       this.showMessage("Add a comment");
       return;
     }
-    let siteData = this.props.selectedCodes[0];
     let body = {
-      SiteCode: siteData.SiteCode,
-      Version: siteData.Version,
+      IdHeader: this.getEditionId(),
       Comments: comment,
       Date: currentDate,
     }
-    this.sendRequest(ConfigData.ADD_COMMENT, "POST", body)
+    this.sendRequest(ConfigData.CLOCKWORK_ADD_COMMENTS, "POST", body)
       .then(response => response.json())
       .then((data) => {
         if (data?.Success) {
@@ -591,8 +620,7 @@ export class ModalManagement extends Component {
           let cmts = this.state.comments === "noData" ? [] : this.state.comments;
           cmts.push({
             Comments: comment,
-            SiteCode: siteData.SiteCode,
-            Version: siteData.Version,
+            IdHeader: this.getEditionId(),
             Id: commentId,
             Date: currentDate,
             Owner: data.Data.find(a => a.Id === commentId).Owner,
@@ -600,13 +628,12 @@ export class ModalManagement extends Component {
           this.setState({ comments: cmts, newComment: false })
         } else { this.showMessage("Error adding comment") }
       });
-    this.loadComments();
   }
 
   saveComment(id, input, comment, target) {
     let body = this.state.comments.find(a => a.Id === id);
     body.Comments = comment;
-    this.sendRequest(ConfigData.UPDATE_COMMENT, "PUT", body)
+    this.sendRequest(ConfigData.CLOCKWORK_UPDATE_COMMENTS, "PUT", body)
       .then((data) => {
         if (data?.ok) {
           this.readResponse(data.body).then((json) => this.setState({ comments: json.Data }));
@@ -615,7 +642,6 @@ export class ModalManagement extends Component {
           target.innerText = "Edit";
         } else { this.showMessage("Error saving comment") }
       })
-    this.loadComments();
   }
 
   deleteCommentMessage(target) {
@@ -630,7 +656,7 @@ export class ModalManagement extends Component {
     if (target) {
       let input = target.closest(".comment--item").querySelector("textarea");
       let id = parseInt(input.getAttribute("id"));
-      this.sendRequest(ConfigData.DELETE_COMMENT, "DELETE", id)
+      this.sendRequest(ConfigData.CLOCKWORK_DELETE_COMMENTS + "?commentId=" + id, "DELETE", "")
         .then((data) => {
           if (data?.ok) {
             let cmts = this.state.comments.filter(e => e.Id !== id);
@@ -688,7 +714,7 @@ export class ModalManagement extends Component {
           lastYear = currentYear;
         }
         const name = d.OriginalName ?? d.Path;
-        docs.push(this.createDocumentElement(d.Id, name, d.ImportDate, d.Username, d.Comment, d.Edited, d.EditedDate, d.EditedBy))
+        docs.push(this.createDocumentElement(d.ID, name, d.ImportDate, d.Username, d.Comment, d.Edited, d.EditedDate, d.EditedBy))
       })
     }
     return (
@@ -779,7 +805,7 @@ export class ModalManagement extends Component {
   }
 
   saveDocumentComment(id, input, comment, target) {
-    this.sendRequest(ConfigData.UPDATE_ATTACHED_FILE + "?justificationId=" + id + "&comment=" + comment, "DELETE", "")
+    this.sendRequest(ConfigData.CLOCKWORK_UPDATE_DOCUMENTS + "?documentId=" + id + "&comment=" + comment, "DELETE", "")
       .then((data) => {
         if (data?.ok) {
           this.readResponse(data.body).then((json) => this.setState({ documents: json.Data }));
@@ -788,7 +814,6 @@ export class ModalManagement extends Component {
           target.innerText = "Edit";
         } else { this.showMessage("Error saving document comment") }
       })
-    this.loadDocuments();
   }
 
   deleteDocumentMessage(target) {
@@ -803,10 +828,10 @@ export class ModalManagement extends Component {
     if (target) {
       let doc = target.closest(".document--item");
       let id = parseInt(doc.getAttribute("doc_id"));
-      this.sendRequest(ConfigData.DELETE_ATTACHED_FILE + "?justificationId=" + id, "DELETE", "")
+      this.sendRequest(ConfigData.CLOCKWORK_DELETE_DOCUMENTS + "?documentId=" + id, "DELETE", "")
         .then((data) => {
           if (data?.ok) {
-            let docs = this.state.documents.filter(e => e.Id !== id);
+            let docs = this.state.documents.filter(e => e.ID !== id);
             this.setState({ documents: docs.length > 0 ? docs : "noData" });
           } else { this.showMessage("Error deleting document") }
         });
@@ -839,9 +864,7 @@ export class ModalManagement extends Component {
     const chunkSize = UtilsData.CHUNK_SIZE;
     const totalChunks = Math.ceil(this.state.selectedFile.size / chunkSize);
     const uploadId = 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    const siteData = this.props.selectedCodes[0];
-    const siteCode = siteData.SiteCode;
-    const version = siteData.Version;
+    const id = this.getEditionId()
     const comment = document.querySelector(".document--new .document--comment textarea")?.value ?? "";
 
     this.setState({ uploadingDocument: true });
@@ -854,7 +877,7 @@ export class ModalManagement extends Component {
         const form = new FormData();
         form.append('chunk', chunk, this.state.selectedFile.name);
         const res = await this.dl.fetch(
-          ConfigData.ATTACHED_FILE_UPLOAD_CHUNK + "?uploadId=" + uploadId + "&chunkIndex=" + i,
+          ConfigData.CLOCKWORK_DOCUMENTS_UPLOAD_CHUNK + "?uploadId=" + uploadId + "&chunkIndex=" + i,
           { method: 'POST', body: form, headers: {} }
         );
         if (!res.ok) {
@@ -863,7 +886,7 @@ export class ModalManagement extends Component {
         }
       }
       const finalRes = await this.dl.fetch(
-        ConfigData.ATTACHED_FILE_FINALIZE_UPLOAD + "?uploadId=" + uploadId + "&fileName=" + encodeURIComponent(this.state.selectedFile.name) + "&sitecode=" + siteCode + "&version=" + version + "&comment=" + encodeURIComponent(comment),
+        ConfigData.CLOCKWORK_DOCUMENTS_UPLOAD_FINALIZE + "?uploadId=" + uploadId + "&fileName=" + encodeURIComponent(this.state.selectedFile.name) + "&IdHeader=" + id + "&comment=" + encodeURIComponent(comment),
         { method: 'POST', headers: {} }
       );
       if (!finalRes.ok) {
@@ -873,12 +896,11 @@ export class ModalManagement extends Component {
       const data = await finalRes.json();
       if (data?.Success) {
         let docs = this.state.documents === "noData" ? [] : this.state.documents;
-        let newDocs = data.Data.filter(({ Id: id1 }) => !docs.some(({ Id: id2 }) => id2 === id1));
+        let newDocs = data.Data.filter(({ ID: id1 }) => !docs.some(({ ID: id2 }) => id2 === id1));
         for (let doc of newDocs) {
           docs.push({
-            Id: doc.Id,
-            SiteCode: siteCode,
-            Version: version,
+            ID: doc.ID,
+            IdHeader: this.getEditionId(),
             Path: doc.Path,
             Username: doc.Username,
             ImportDate: doc.ImportDate,
@@ -904,7 +926,6 @@ export class ModalManagement extends Component {
   checkForChanges() {
     let body = this.getBody();
     let original = this.props.selectedCodes[0];
-
     if (
       body.decisionCode !== (original.DecisionCode ?? "")
       || body.ConfDate !== (original.ConfDate ?? "")
@@ -991,12 +1012,15 @@ export class ModalManagement extends Component {
     let sitecodes = this.props.selectedCodes.map(a=>a.SiteCode).join(",");
     this.setState({updatingData: true});
     body.sitecode = sitecodes;
-    this.sendRequest(ConfigData.CLOCKWORK_EDITION_DATE + "?decisionCode=" + body.decisionCode + "&ConfDate=" + body.ConfDate + "&sitecodes=" + sitecodes,"POST",body)
+    let url = ConfigData.CLOCKWORK_EDITION_DATE;
+    url += '?decisionCode=' + body.decisionCode;
+    url += '&ConfDate=' + body.ConfDate;
+    url += '&sitecodes=' + sitecodes;
+    this.dl.fetch(url)
     .then(response => response.json())
     .then(data => {
       if(data?.Success) {
-        this.closeModal(true);
-        this.setState({updatingData: false});
+        this.setState({ fieldChanged: false, updatingData: false, editionId: data.Data });
       } else { this.showMessage("Error: " + data.Message) }
     })
   }
