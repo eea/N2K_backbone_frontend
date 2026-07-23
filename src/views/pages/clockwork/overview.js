@@ -65,26 +65,26 @@ const Clockwork = () => {
     let cards = [];
       countries.map((card) => {
         cards.push(
-          <CCol className="disabled" key={card.CountryCode + "Card"} xs={12} md={6} lg={4} xl={3}>
-              <a className="country-card-link" href={pendingChanges ? null : "/#/clockwork/management?country=" + card.CountryCode}>
-                <CCard className={"country-card" + (pendingChanges ? ' country-card-disabled' : '')}>
-                  <div className="country-card-header">
-                    <div className="country-card-left">
-                      <span className={"card-img--flag cif-" + card.CountryCode.toLowerCase()}></span>
-                      <span className="country-card-title">{card.CountryName}</span>
-                    </div>
-                    <div className="country-card-right">
-                      <i className="fa-solid fa-arrow-right"></i>
-                    </div>
+          <CCol key={card.CountryCode + "Card"} xs={12} md={6} lg={4} xl={3}>
+            <a className="country-card-link" href={pendingChanges ? null : "/#/clockwork/management?country=" + card.CountryCode}>
+              <CCard className={"country-card" + (pendingChanges ? ' country-card-disabled' : '')}>
+                <div className="country-card-header">
+                  <div className="country-card-left">
+                    <span className={"card-img--flag cif-" + card.CountryCode.toLowerCase()}></span>
+                    <span className="country-card-title">{card.CountryName}</span>
                   </div>
-                  <div className="country-card-body">
-                    <span className="badge badge--type"><b>{card.Sites}</b> SCI sites</span>
-                    <span className="badge badge--type"><b>{card.Proposed}</b> Date site proposed as SCI</span>
-                    <span className="badge badge--type"><b>{card.Confirmed}</b> Date site confirmed as SCI</span>
-                    <span className="badge badge--type"><b>{card.Designated}</b> Date site designated as SAC</span>
+                  <div className="country-card-right">
+                    <i className="fa-solid fa-arrow-right"></i>
                   </div>
-                </CCard>
-              </a>
+                </div>
+                <div className="country-card-body">
+                  <div><span className="badge badge--type"><b>{card.Sites}</b> SCI sites</span></div>
+                  <div><span className="badge badge--type"><b>{card.Proposed}</b> Date site proposed as SCI</span></div>
+                  <div><span className="badge badge--type"><b>{card.Confirmed}</b> Date site confirmed as SCI</span></div>
+                  <div><span className="badge badge--type"><b>{card.Designated}</b> Date site designated as SAC</span></div>
+                </div>
+              </CCard>
+            </a>
           </CCol>
         )
       }

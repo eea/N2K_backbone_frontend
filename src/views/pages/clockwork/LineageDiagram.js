@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react';
+import { CTooltip } from '@coreui/react';
 
-function parseCodes(value) {
-  if (!value) return [];
-  return value
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+function entriesOfType(lineage, type) {
+  if (!Array.isArray(lineage)) return [];
+  return lineage.filter((entry) => entry.Type === type);
+}
+
+function truncate(text, maxChars) {
+  if (!text) return '';
+  return text.length > maxChars ? text.slice(0, maxChars - 1).trimEnd() + '…' : text;
 }
 
 function Wrapper({ children }) {
@@ -16,26 +19,36 @@ function Wrapper({ children }) {
   );
 }
 
-function ReferenceChip({ x, y, w, h, label }) {
-  return (
+function ReferenceChip({ x, y, w, h, entry }) {
+  const maxChars = Math.floor((w - 16) / 6);
+  const chip = (
     <g className="lineage-diagram--chip reference" transform={`translate(${x}, ${y})`}>
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="6" />
-      <text x="0" y="5" textAnchor="middle">
-        {label}
+      <rect x={-w / 2 - 6} y={-h / 2 - 8} width={w + 12} height={h + 8} rx="6" />
+      <text className="lineage-diagram--chip-code" x="0" y="-7.5" textAnchor="middle">
+        {entry?.SiteCode}
+      </text>
+      <text className="lineage-diagram--chip-name" x="0" y="9.5" textAnchor="middle">
+        {truncate(entry?.SiteName, maxChars)}
       </text>
     </g>
   );
+  return entry ? <CTooltip content={entry.SiteName} placement="top">{chip}</CTooltip> : chip;
 }
 
-function SubmissionChip({ x, y, w, h, label }) {
-  return (
+function SubmissionChip({ x, y, w, h, entry }) {
+  const maxChars = Math.floor((w - 16) / 6);
+  const chip = (
     <g className="lineage-diagram--chip submission" transform={`translate(${x}, ${y})`}>
-      <rect x={-w / 2 - 8} y={-h / 2 - 4} width={w + 16} height={h + 8} rx="6" />
-      <text x="0" y="6" textAnchor="middle">
-        {label}
+      <rect x={-w / 2 - 6} y={-h / 2 - 8} width={w + 12} height={h + 8} rx="6" />
+      <text className="lineage-diagram--chip-code" x="0" y="-7.5" textAnchor="middle">
+        {entry?.SiteCode}
+      </text>
+      <text className="lineage-diagram--chip-name" x="0" y="9.5" textAnchor="middle">
+        {truncate(entry?.SiteName, maxChars)}
       </text>
     </g>
   );
+  return entry ? <CTooltip content={entry.SiteName} placement="top">{chip}</CTooltip> : chip;
 }
 
 function DeletedChip({ x, y, w, h }) {
@@ -55,21 +68,21 @@ function DeletedChip({ x, y, w, h }) {
 }
 
 export function MergeDiagram({lineage}) {
-  const sources = useMemo(() => parseCodes(lineage.Reference), [lineage.Reference]);
-  const target = (lineage.Submission || '').trim();
+  const sources = useMemo(() => entriesOfType(lineage, 'Reference'), [lineage]);
+  const target = entriesOfType(lineage, 'Submission')[0];
 
-  const rowHeight = 58;
+  const rowHeight = 66;
   const topPad = 72;
   const bottomPad = 64;
-  const width = 680;
+  const width = 760;
   const count = Math.max(sources.length, 1);
   const height = topPad + rowHeight * (count - 1) + bottomPad;
 
-  const sourceX = 132;
-  const targetX = width - 150;
+  const sourceX = 166;
+  const targetX = width - 184;
   const targetY = topPad + (rowHeight * (count - 1)) / 2;
-  const chipW = 132;
-  const chipH = 38;
+  const chipW = 200;
+  const chipH = 46;
   const dividerX = sourceX + (targetX - sourceX) * 0.58;
 
   return (
@@ -82,45 +95,45 @@ export function MergeDiagram({lineage}) {
           </marker>
         </defs>
 
-        {sources.map((code, i) => {
+        {sources.map((entry, i) => {
           const y = topPad + rowHeight * i;
           const path = `M ${sourceX + chipW / 2} ${y} C ${dividerX} ${y}, ${dividerX} ${targetY}, ${targetX - chipW / 2 - 10} ${targetY}`;
           return (
             <path
                 className="lineage-diagram--line"
-                key={code + i}
+                key={entry.SiteCode + i}
                 d={path}
                 markerEnd={i === sources.length - 1 ? 'url(#n2k-arrow-merge)' : undefined}
             />
           );
         })}
 
-        {sources.map((code, i) => (
-          <ReferenceChip key={code} x={sourceX} y={topPad + rowHeight * i} w={chipW} h={chipH} label={code} />
+        {sources.map((entry, i) => (
+          <ReferenceChip key={entry.SiteCode} x={sourceX} y={topPad + rowHeight * i} w={chipW} h={chipH} entry={entry} />
         ))}
 
-        <SubmissionChip x={targetX} y={targetY} w={chipW} h={chipH} label={target} />
+        <SubmissionChip x={targetX} y={targetY} w={chipW} h={chipH} entry={target} />
       </svg>
     </Wrapper>
   );
 }
 
 export function SplitDiagram({lineage}) {
-  const source = (lineage.Reference || '').trim();
-  const targets = useMemo(() => parseCodes(lineage.Submission), [lineage.Submission]);
+  const source = entriesOfType(lineage, 'Reference')[0];
+  const targets = useMemo(() => entriesOfType(lineage, 'Submission'), [lineage]);
 
-  const rowHeight = 58;
+  const rowHeight = 66;
   const topPad = 72;
   const bottomPad = 64;
-  const width = 680;
+  const width = 760;
   const count = Math.max(targets.length, 1);
   const height = topPad + rowHeight * (count - 1) + bottomPad;
 
-  const sourceX = 132;
-  const targetX = width - 150;
+  const sourceX = 166;
+  const targetX = width - 184;
   const sourceY = topPad + (rowHeight * (count - 1)) / 2;
-  const chipW = 132;
-  const chipH = 38;
+  const chipW = 200;
+  const chipH = 46;
   const dividerX = sourceX + (targetX - sourceX) * 0.58;
 
   return (
@@ -133,18 +146,18 @@ export function SplitDiagram({lineage}) {
           </marker>
         </defs>
 
-        {targets.map((code, i) => {
+        {targets.map((entry, i) => {
           const y = topPad + rowHeight * i;
           const path = `M ${sourceX + chipW / 2 + 8} ${sourceY} C ${dividerX} ${sourceY}, ${dividerX} ${y}, ${targetX - chipW / 2 - 10} ${y}`;
           return (
-            <path className="lineage-diagram--line" key={code + i} d={path} markerEnd="url(#n2k-arrow-split)" />
+            <path className="lineage-diagram--line" key={entry.SiteCode + i} d={path} markerEnd="url(#n2k-arrow-split)" />
           );
         })}
 
-        <ReferenceChip x={sourceX} y={sourceY} w={chipW} h={chipH} label={source} />
+        <ReferenceChip x={sourceX} y={sourceY} w={chipW} h={chipH} entry={source} />
 
-        {targets.map((code, i) => (
-          <SubmissionChip key={code} x={targetX} y={topPad + rowHeight * i} w={chipW} h={chipH} label={code} />
+        {targets.map((entry, i) => (
+          <SubmissionChip key={entry.SiteCode} x={targetX} y={topPad + rowHeight * i} w={chipW} h={chipH} entry={entry} />
         ))}
       </svg>
     </Wrapper>
@@ -152,19 +165,19 @@ export function SplitDiagram({lineage}) {
 }
 
 export function RecodeDiagram({lineage}) {
-  const source = (lineage.Reference || '').trim();
-  const target = (lineage.Submission || '').trim();
+  const source = entriesOfType(lineage, 'Reference')[0];
+  const target = entriesOfType(lineage, 'Submission')[0];
 
-  const width = 680;
+  const width = 760;
   const topPad = 72;
   const bottomPad = 64;
   const height = topPad + bottomPad;
 
-  const sourceX = 132;
-  const targetX = width - 150;
+  const sourceX = 166;
+  const targetX = width - 184;
   const rowY = topPad;
-  const chipW = 132;
-  const chipH = 38;
+  const chipW = 200;
+  const chipH = 46;
   const dividerX = sourceX + (targetX - sourceX) * 0.58;
 
   return (
@@ -183,49 +196,49 @@ export function RecodeDiagram({lineage}) {
             markerEnd="url(#n2k-arrow-recode)"
         />
 
-        <ReferenceChip x={sourceX} y={rowY} w={chipW} h={chipH} label={source} />
-        <SubmissionChip x={targetX} y={rowY} w={chipW} h={chipH} label={target} />
+        <ReferenceChip x={sourceX} y={rowY} w={chipW} h={chipH} entry={source} />
+        <SubmissionChip x={targetX} y={rowY} w={chipW} h={chipH} entry={target} />
       </svg>
     </Wrapper>
   );
 }
 
 export function CreationDiagram({lineage}) {
-  const target = (lineage.Submission || '').trim();
+  const target = entriesOfType(lineage, 'Submission')[0];
 
-  const width = 680;
+  const width = 760;
   const topPad = 72;
   const bottomPad = 64;
   const height = topPad + bottomPad;
 
   const centerX = width / 2;
   const rowY = topPad;
-  const chipW = 132;
-  const chipH = 38;
+  const chipW = 200;
+  const chipH = 46;
 
   return (
     <Wrapper>
       <div className="lineage-diagram--header">Creation</div>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} style={{ width: `${width}px`, height: `${height}px`}}>
-        <SubmissionChip x={centerX} y={rowY} w={chipW} h={chipH} label={target} />
+        <SubmissionChip x={centerX} y={rowY} w={chipW} h={chipH} entry={target} />
       </svg>
     </Wrapper>
   );
 }
 
 export function DeletionDiagram({lineage}) {
-  const source = (lineage.Reference || '').trim();
+  const source = entriesOfType(lineage, 'Reference')[0];
 
-  const width = 680;
+  const width = 760;
   const topPad = 72;
   const bottomPad = 64;
   const height = topPad + bottomPad;
 
-  const sourceX = 132;
-  const targetX = width - 150;
+  const sourceX = 166;
+  const targetX = width - 184;
   const rowY = topPad;
-  const chipW = 132;
-  const chipH = 38;
+  const chipW = 200;
+  const chipH = 46;
   const dividerX = sourceX + (targetX - sourceX) * 0.58;
 
   return (
@@ -244,7 +257,7 @@ export function DeletionDiagram({lineage}) {
             markerEnd="url(#n2k-arrow-deletion)"
         />
 
-        <ReferenceChip x={sourceX} y={rowY} w={chipW} h={chipH} label={source} />
+        <ReferenceChip x={sourceX} y={rowY} w={chipW} h={chipH} entry={source} />
         <DeletedChip x={targetX} y={rowY} w={chipW} h={chipH} />
       </svg>
     </Wrapper>

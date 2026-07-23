@@ -262,8 +262,14 @@
   &--chip {
     text {
       text-anchor: middle;
+    }
+    &-code {
       font-size: 14px;
       font-weight: 600;
+    }
+    &-name {
+      font-size: 13.5px;
+      font-weight: 400;
     }
     &.reference {
       rect {
@@ -273,6 +279,9 @@
       text {
         fill: $gray-base;
       }
+      .lineage-diagram--chip-name {
+        fill: $gray-base;
+      }
     }
     &.submission {
       rect {
@@ -280,6 +289,9 @@
       }
       text {
         fill: white;
+      }
+      .lineage-diagram--chip-name {
+        opacity: 0.85;
       }
     }
   }

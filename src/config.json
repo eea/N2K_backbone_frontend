@@ -64,6 +64,7 @@
   "LINEAGE_SAVE_CHANGES": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/SiteLineage/SaveEdition",
   "CLOCKWORK_GET_OVERVIEW": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/GetOverview",
   "CLOCKWORK_GET_SITES": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/Get/",
+  "CLOCKWORK_GET_LINEAGE": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/GetLineageDetail/",
   "CLOCKWORK_GET_EDITION_HISTORY": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/GetEditionHistory/",
   "CLOCKWORK_GET_EDITION_DETAIL": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/GetEditionDetail/",
   "CLOCKWORK_EDITION_DATE": "https://n2kbackboneback-dev-r3-dxdcfybahae8csbm.spaincentral-01.azurewebsites.net/api/Clockwork/ConfDateEdition",

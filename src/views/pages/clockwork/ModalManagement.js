@@ -290,12 +290,11 @@ export class ModalManagement extends Component {
   loadLineage() {
     if (this.isVisible() && this.isSingleSelected()) {
       this.isLineageLoaded = true;
-      let siteData = this.props.selectedCodes[0];
-      this.dl.fetch(ConfigData.SITECHANGES_DETAIL + `siteCode=${siteData.SiteCode}&version=${siteData.Version}`)
+      this.dl.fetch(ConfigData.CLOCKWORK_GET_LINEAGE + "siteCode=" + this.props.selectedCodes[0].SiteCode)
         .then(response => response.json())
         .then(data => {
           if (data?.Success) {
-            this.setState({ lineage: data.Data?.Critical?.SiteInfo?.ChangesByCategory.find(a=>a.ChangeCategory==="Lineage").ChangedCodesDetail[0].Fields });
+            this.setState({ lineage: data.Data });
           } else { this.errorLoadingLineage = true }
         });
     }
