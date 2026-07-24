@@ -367,7 +367,7 @@ const Management = () => {
               <div>
                 <CAlert color="danger" visible={error.length > 0}>{error}</CAlert>
               </div>
-              <div className={"d-flex flex-start align-items-center p-3 card-lineage-type" + ((isLoading || Object.keys(siteCodes).length === 0 || siteCodes === "nodata" || pendingChanges) ? ' disabled' : '')}>
+              <div className={"d-flex flex-start align-items-center p-3 card-lineage-type" + ((isLoading || Object.keys(siteCodes).length === 0 || pendingChanges) ? ' disabled' : '')}>
                 <div className="me-5">
                   <h2 className="card-lineage-type-title">Filter by</h2>
                 </div>
