@@ -81,7 +81,7 @@ import deletion from './../../../assets/images/deletion.svg'
   
   fuzzyTextFilterFn.autoRemove = val => !val
 
-  function Table({ columns, data, setSelected }) {
+  function Table({ columns, data, setSelected, disableSelection }) {
 
     const [selectedRows, setSelectedRows] = useState(0);
 
@@ -131,7 +131,7 @@ import deletion from './../../../assets/images/deletion.svg'
         data,
         defaultColumn,
         filterTypes,
-        initialState: {pageSize: 30, pageIndex: 0},
+        initialState: {pageSize: 30, pageIndex: 0, sortBy: [{ id: 'SiteCode' }]},
         // manualPagination: true,
         // pageCount: pgCount,
       },
@@ -142,6 +142,7 @@ import deletion from './../../../assets/images/deletion.svg'
       usePagination,
       useRowSelect,
       (hooks) => {
+        if (disableSelection) return;
         hooks.visibleColumns.push((columns) => [
           {
             id: "selection",
@@ -270,6 +271,22 @@ onChange={e => setPageSize(Number(e.target.value))}
       return date;
     };
 
+    const groupedData = React.useMemo(() => {
+      if (!Array.isArray(changesData)) return changesData;
+      const bySite = new Map();
+      changesData.forEach(item => {
+        const existing = bySite.get(item.SiteCode);
+        if (existing) {
+          if (item.PublicationList && !existing.AllPublicationLists.includes(item.PublicationList)) {
+            existing.AllPublicationLists.push(item.PublicationList);
+          }
+        } else {
+          bySite.set(item.SiteCode, { ...item, AllPublicationLists: item.PublicationList ? [item.PublicationList] : [] });
+        }
+      });
+      return Array.from(bySite.values());
+    }, [changesData]);
+
     let getSite = () => {
       if(changesData.length > 0) {
         const site = changesData.filter(v => v.SiteCode === props.site)[0];
@@ -309,6 +326,11 @@ onChange={e => setPageSize(Number(e.target.value))}
         {
           Header: 'First publication list',
           accessor: 'PublicationList',
+          Cell: ({ row }) => (
+            row.original.AllPublicationLists.map((publicationList, index) => (
+              <div key={index}>{publicationList}</div>
+            ))
+          ),
         },
         {
           Header: 'Code of the decision',
@@ -401,7 +423,6 @@ onChange={e => setPageSize(Number(e.target.value))}
               </CButton>
             )
           },
-
         },
       ],
       []
@@ -466,10 +487,11 @@ onChange={e => setPageSize(Number(e.target.value))}
     }
     return (
       <>
-        <Table 
-          columns={columns} 
-          data={changesData} 
+        <Table
+          columns={columns}
+          data={groupedData}
           setSelected={props.setSelected}
+          disableSelection={props.bioregion === "all"}
         />
         {props.showModal && showModal(props.showModal)}
       </>

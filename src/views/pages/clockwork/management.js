@@ -120,8 +120,9 @@ const Management = () => {
         let bioregionsList = [];
         if(data.Data.length > 0) {
           setLoadingBioregions(false);
-          for(let i in data.Data){
-            bioregionsList.push({name:data.Data[i].RefBioGeoName, code:data.Data[i].RefBioRegionCode});
+          let bioregionData = data.Data.filter(a => !a.isMarine);
+          for(let i in bioregionData){
+            bioregionsList.push({name:bioregionData[i].RefBioGeoName, code:bioregionData[i].RefBioRegionCode});
           }
           bioregionsList.unshift({name:"All", code:"all"});
         }
@@ -347,9 +348,11 @@ const Management = () => {
                   <h1 className="h1">{page.name}</h1>
                 </div>
                 <ul className="btn--list">
-                  <li>
-                    <CButton color="secondary" onClick={()=>{openModal()}} disabled={selectedRows.length === 0 || pendingChanges}>Edit</CButton>
-                  </li>
+                  {bioregion !== "all" &&
+                    <li>
+                      <CButton color="secondary" onClick={()=>{openModal()}} disabled={selectedRows.length === 0 || pendingChanges}>Edit</CButton>
+                    </li>
+                  }
                   <li>
                     <CButton color="primary" onClick={()=>updateModalValues("Clockwork", "This will download clockwork data", "Continue", ()=>downloadData(), "Cancel", ()=>{})} disabled={isLoading || pendingChanges}>Download</CButton>
                   </li>
@@ -434,7 +437,7 @@ const Management = () => {
               <CRow className={pendingChanges ? 'disabled' : ''}>
                 <CCol md={12} lg={12} >
                   <TableManagement
-                    status="Proposed" 
+                    status="Proposed"
                     country = {countries.find(a=>a.code === country)?.name}
                     bioregion = {bioregion}
                     filters = {filters}

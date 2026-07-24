@@ -345,29 +345,23 @@ export class ModalManagement extends Component {
                 {this.isSingleSelected() && (
                   <>
                     <CRow className="px-3 mb-4">
-                      <CCol sm={12} md={6} lg={6}>
+                      <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">Site Code</label>
                         <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].SiteCode} />
                       </CCol>
-                      <CCol sm={12} md={6} lg={6}>
+                      <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">First publication list</label>
                         <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PublicationList} />
                       </CCol>
-                    </CRow>
-                    <CRow className="px-3 mb-4">
-                      <CCol sm={12} md={6} lg={6}>
+                      <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">SCI proposed date</label>
                         <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PropDate && this.formatDate(this.props.selectedCodes[0].PropDate)} />
-                      </CCol>
-                      <CCol sm={12} md={6} lg={6}>
-                        <label className="mb-3">SAC designated date</label>
-                        <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].DesigDate && this.formatDate(this.props.selectedCodes[0].DesigDate)} />
                       </CCol>
                     </CRow>
                   </>
                 )}
                 <CRow className="px-3 mb-4">
-                  <CCol sm={12} md={6} lg={6}>
+                  <CCol sm={12} md={4} lg={4}>
                     <label className="mb-3">Code of the decision</label><span className="mandatory">*</span>
                     <CFormInput
                       className="mb-2"
@@ -380,7 +374,7 @@ export class ModalManagement extends Component {
                       defaultValue={this.isSingleSelected() ? this.props.selectedCodes[0].DecisionCode : null}
                     />
                   </CCol>
-                  <CCol>
+                  <CCol sm={12} md={4} lg={4}>
                     <label className="mb-3">SCI confirmed date</label><span className="mandatory">*</span>
                     <div className="input-date">
                       <input
@@ -393,6 +387,12 @@ export class ModalManagement extends Component {
                       />
                     </div>
                   </CCol>
+                  {this.isSingleSelected() && (
+                    <CCol sm={12} md={4} lg={4}>
+                      <label className="mb-3">SAC designated date</label>
+                      <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].DesigDate && this.formatDate(this.props.selectedCodes[0].DesigDate)} />
+                    </CCol>
+                  )}
                 </CRow>
               </CForm>
             </div>

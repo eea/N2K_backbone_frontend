@@ -108,8 +108,9 @@ const Report = () => {
         let bioregionsList = [];
         if(data.Data.length > 0) {
           setLoadingBioregions(false);
-          for(let i in data.Data){
-            bioregionsList.push({name:data.Data[i].RefBioGeoName, code:data.Data[i].RefBioRegionCode});
+          let bioregionData = data.Data.filter(a => !a.isMarine);
+          for(let i in bioregionData){
+            bioregionsList.push({name:bioregionData[i].RefBioGeoName, code:bioregionData[i].RefBioRegionCode});
           }
           bioregionsList.unshift({name:"All", code:"all"});
         }

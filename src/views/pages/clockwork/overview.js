@@ -79,9 +79,9 @@ const Clockwork = () => {
                 </div>
                 <div className="country-card-body">
                   <div><span className="badge badge--type"><b>{card.Sites}</b> SCI sites</span></div>
-                  <div><span className="badge badge--type"><b>{card.Proposed}</b> Date site proposed as SCI</span></div>
-                  <div><span className="badge badge--type"><b>{card.Confirmed}</b> Date site confirmed as SCI</span></div>
-                  <div><span className="badge badge--type"><b>{card.Designated}</b> Date site designated as SAC</span></div>
+                  <div><span className="badge badge--type"><b>{card.Proposed}</b> Sites with SCI proposed date</span></div>
+                  <div><span className="badge badge--type"><b>{card.Confirmed}</b> Sites with SCI confirmed date</span></div>
+                  <div><span className="badge badge--type"><b>{card.Designated}</b> Sites with SAC designated date</span></div>
                 </div>
               </CCard>
             </a>
