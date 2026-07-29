@@ -255,11 +255,6 @@ const Sitelineage = () => {
                 <div className="page-title">
                   <h1 className="h1">{page.name}</h1>
                 </div>
-                <ul className="btn--list">
-                  <li>
-                    <CButton color="primary" onClick={()=>updateModalValues("Clockwork", "This will clockwork data", "Continue", ()=>downloadData(), "Cancel", ()=>{})} disabled={isLoading || pendingChanges}>Download</CButton>
-                  </li>
-                </ul>
               </div>
               {pendingChanges &&
                 <CAlert color="primary" className="d-flex align-items-center">

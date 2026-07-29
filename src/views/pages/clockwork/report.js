@@ -20,7 +20,8 @@ import {
   CNavLink,
   CTabContent,
   CTabPane,
-  CImage
+  CImage,
+  CSpinner
 } from '@coreui/react'
 
 const defaultCountry = () => {
@@ -62,6 +63,8 @@ const Report = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalItem, setModalItem] = useState({});
   const [modalError, setModalError] = useState("");
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalValues, setModalValues] = useState({
     visibility: false,
@@ -150,47 +153,46 @@ const Report = () => {
     forceRefreshData();
   }
 
-  let postRequest = (url,body)=>{
-    const options = {
-      method: 'POST',
-      headers: {
-      'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    };
-    return dl.fetch(url, options)
+  let downloadData = () => {
+    setIsDownloading(true);
+    let url = ConfigData.CLOCKWORK_DOWNLOAD;
+    url += '?country=' + countries.find(a=>a.code === country)?.name;
+    url += '&bioregion=' + bioregion;
+    url += '&noConfDate=' + filters.noConfDate;
+    url += '&noDesigDate=' + filters.noDesigDate;
+    url += '&expiredDate=' + filters.expiredDate;
+    dl.fetch(url)
+      .then(data => {
+        if(data?.ok) {
+          const regExp = /filename="?(?<filename>[^;"]+)"?/;
+          const filename = regExp.exec(data.headers.get('Content-Disposition'))?.groups?.filename ?? null;
+          data.blob()
+            .then(blobresp => {
+              downloadFile(filename, blobresp);
+            })
+        } else {
+          setDownloadError(true);
+          messageTimeOut();
+        }
+        setIsDownloading(false);
+      });
+  }
+  
+  const downloadFile = (filename, blobresp) => {
+    var blob = new Blob([blobresp], { type: "octet/stream" });
+    var url = window.URL.createObjectURL(blob);
+    let link = document.createElement("a");
+    link.download = filename || "Clockwork.zip";
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 
-  const readResponse = (data, errorMessage) => {
-    let reader = data.body.getReader();
-    let txt = "";
-    let readData = (data) => {
-      if (data.done)
-        return JSON.parse(txt);
-      else {
-        txt += new TextDecoder().decode(data.value);
-        return reader.read().then(readData);
-      }
-    }
-    return reader.read().then(readData).then((data) => {
-      if(!data.Success)
-        showErrorMessage(errorMessage)
-      return data;
-    });
-  }
-
-  let showErrorMessage = (target, message)  => {
-    if (target === "modal") {
-      setModalError(message)
-      setTimeout(() => {
-        setModalError("")
-      }, UtilsData.MESSAGE_TIMEOUT);
-    } else if (target === "management") {
-      setError(message);
-      setTimeout(() => {
-        setError("")
-      }, UtilsData.MESSAGE_TIMEOUT);
-    }
+  const messageTimeOut = () => {
+    setTimeout(() => {
+      setDownloadError(false);
+    }, UtilsData.MESSAGE_TIMEOUT);
   }
 
   function updateModalValues(title, text, primaryButtonText, primaryButtonFunction, secondaryButtonText, secondaryButtonFunction, keepOpen) {
@@ -264,7 +266,13 @@ const Report = () => {
                 </div>
                 <ul className="btn--list">
                   <li>
-                    <CButton color="primary" onClick={()=>updateModalValues("Clockwork", "This will clockwork data", "Continue", ()=>downloadData(), "Cancel", ()=>{})} disabled={isLoading || pendingChanges}>Download</CButton>
+                    <CButton
+                      color="primary"
+                      disabled={isLoading || pendingChanges || isDownloading}
+                      onClick={()=>downloadData()}>
+                        {isDownloading && <CSpinner size="sm"/>}
+                        {isDownloading ? " Downloading" : "Download"}
+                      </CButton>
                   </li>
                 </ul>
               </div>
@@ -273,6 +281,9 @@ const Report = () => {
                   <CImage src={justificationRequiredImg} className="ico--md me-3"></CImage>
                   One or more countries have pending changes. Please manage these changes before editing the SCI dates.
                 </CAlert>
+              }
+              {downloadError &&
+                <CAlert color="danger">An error occurred while downloading</CAlert>
               }
               <div>
                 <CAlert color="danger" visible={error.length > 0}>{error}</CAlert>
