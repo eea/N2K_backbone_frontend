@@ -14,6 +14,8 @@ import {
   CModalTitle,
   CCloseButton,
   CAlert,
+  CForm,
+  CFormInput,
   CNav,
   CNavItem,
   CNavLink,
@@ -62,6 +64,8 @@ export class ModalHistory extends Component {
       message: "",
       pageIndex: 0,
       pageSize: 10,
+      fieldChanged: false,
+      updatingData: false,
       modalValues : {
         visibility: false,
         close: () => {
@@ -133,11 +137,16 @@ export class ModalHistory extends Component {
       message: "",
       pageIndex: 0,
       pageSize: 10,
+      fieldChanged: false,
+      updatingData: false,
     });
   }
 
   closeModal() {
-    if (this.state.activeKey === 2 && this.checkUnsavedChanges()) {
+    if (this.state.activeKey === 1 && this.state.fieldChanged) {
+      this.messageBeforeClose(() => this.close());
+    }
+    else if (this.state.activeKey === 2 && this.checkUnsavedChanges()) {
       this.messageBeforeClose(() => this.close());
     }
     else {
@@ -177,10 +186,11 @@ export class ModalHistory extends Component {
     return(
       <>
         <CModalHeader closeButton={false}>
-          <CModalTitle>{this.props.decision}</CModalTitle>
+          <CModalTitle>{(Array.isArray(this.state.data) && this.state.data[0]?.DecisionCode) || this.props.decision}</CModalTitle>
           <CCloseButton onClick={() => this.closeModal()} />
         </CModalHeader>
         <CModalBody>
+          {this.state.message && <CAlert color="danger">{this.state.message}</CAlert>}
           <CNav variant="tabs" role="tablist">
             <CNavItem>
               <CNavLink
@@ -212,6 +222,17 @@ export class ModalHistory extends Component {
             } */}
           </CTabContent>
         </CModalBody>
+        {this.state.activeKey === 1 &&
+          <CModalFooter>
+            <div className="d-flex w-100 justify-content-between">
+              <CButton className="red" color="secondary" disabled={this.state.updatingData} onClick={()=>this.closeModal()}>Cancel</CButton>
+              <CButton color="primary" disabled={this.state.updatingData || !this.state.fieldChanged} onClick={()=>this.checkEditionFields()}>
+                {this.state.updatingData && <CSpinner size="sm"/>}
+                {this.state.updatingData ? " Saving":"Save"}
+              </CButton>
+            </div>
+          </CModalFooter>
+        }
       </>
     )
   }
@@ -405,6 +426,8 @@ export class ModalHistory extends Component {
               return (<CTableDataCell key={k}>{v + " - " + pageData[i].SiteName}</CTableDataCell>)
             else if(k === "PropDate" || k === "ConfDate" || k === "DesigDate")
               return (<CTableDataCell key={k}>{v && this.formatDate(v)}</CTableDataCell>)
+            else if(k === "PublicationList")
+              return (<CTableDataCell key={k}>{v.replace(/,/g, ", ")}</CTableDataCell>)
             return (<CTableDataCell key={k}>{v}</CTableDataCell>)
           })}
         </CTableRow>
@@ -413,6 +436,39 @@ export class ModalHistory extends Component {
     return (
       <CTabPane role="tabpanel" aria-labelledby="profile-tab" visible={this.state.activeKey === 1}>
         <CRow className="py-3">
+          <CForm id="edition_form">
+            <CRow className="px-3 mb-4">
+              <CCol sm={12} md={6} lg={6}>
+                <label className="mb-3">Code of the decision</label><span className="mandatory">*</span>
+                <CFormInput
+                  className="mb-2"
+                  name="decisionCode"
+                  type="text"
+                  maxLength={254}
+                  placeholder="Code of the decision"
+                  autoComplete="off"
+                  onChange={(e) => this.onChangeField(e)}
+                  defaultValue={changes[0]?.DecisionCode}
+                />
+              </CCol>
+              <CCol sm={12} md={6} lg={6}>
+                <label className="mb-3">SCI confirmed date</label><span className="mandatory">*</span>
+                <div className="input-date">
+                  <input
+                    type="date"
+                    name="ConfDate"
+                    placeholder="dd/mm/yyyy"
+                    required
+                    onChange={(e) => this.onChangeField(e)}
+                    defaultValue={changes[0]?.ConfDate}
+                  />
+                </div>
+              </CCol>
+            </CRow>
+            <CRow className="px-3 mb-4">
+              <p>Even when published in the same list, the confirmed date for some sites may differ by a few days.</p>
+            </CRow>
+          </CForm>
           <CTable>
             <CTableHead>
               <CTableRow>
@@ -896,7 +952,10 @@ export class ModalHistory extends Component {
   }
 
   warningUnsavedChanges(activeKey) {
-    if (this.state.activeKey === 2 && this.checkUnsavedChanges()) {
+    if (this.state.activeKey === 1 && this.state.fieldChanged) {
+      this.messageBeforeClose(() => this.cleanEditFields(activeKey));
+    }
+    else if (this.state.activeKey === 2 && this.checkUnsavedChanges()) {
       this.messageBeforeClose(() => this.cleanUnsavedChanges(activeKey));
     }
     else {
@@ -907,6 +966,96 @@ export class ModalHistory extends Component {
 
   messageBeforeClose(action, keepOpen) {
     this.props.updateModalValues("Unsaved Changes", "There are unsaved changes. Do you want to continue?", "Continue", action, "Cancel", () => { }, keepOpen);
+  }
+
+  getBody() {
+    return Object.fromEntries(new FormData(document.getElementById("edition_form")));
+  }
+
+  onChangeField(e) {
+    if (e.target.classList.contains('invalidField')) {
+      e.target.classList.remove('invalidField');
+    }
+    this.checkForFieldChanges();
+  }
+
+  checkForFieldChanges() {
+    let body = this.getBody();
+    let original = Array.isArray(this.state.data) ? this.state.data[0] : null;
+    if (!original) return false;
+    if (
+      body.decisionCode !== (original.DecisionCode ?? "")
+      || body.ConfDate !== (original.ConfDate ?? "")
+    ) {
+      this.setState({ fieldChanged: true });
+      return true;
+    } else {
+      this.setState({ fieldChanged: false });
+      return false;
+    }
+  }
+
+  isConfDateAfterDesigDate(confDate) {
+    let sites = Array.isArray(this.state.data) ? this.state.data : [];
+    return sites.some(site => site.DesigDate && new Date(confDate) > new Date(site.DesigDate));
+  }
+
+  checkEditionFields() {
+    let body = this.getBody();
+    if (!body.decisionCode) {
+      this.showMessage("Add code of the decision");
+      document.querySelector("#edition_form input[name='decisionCode']").classList.add('invalidField');
+    }
+    else if (body.decisionCode.includes(".") || body.decisionCode.includes("!") || body.decisionCode.includes("?")) {
+      this.showMessage("Some special characters are not allowed for decision code: . ! ?");
+      document.querySelector("#edition_form input[name='decisionCode']").classList.add('invalidField');
+    }
+    else if (!body.ConfDate) {
+      this.showMessage("Add confirmed date");
+      document.querySelector("#edition_form input[name='ConfDate']").classList.add('invalidField');
+    }
+    else if (this.isConfDateAfterDesigDate(body.ConfDate)) {
+      this.showMessage("SCI confirmed date can't be later than SAC designated date");
+      document.querySelector("#edition_form input[name='ConfDate']").classList.add('invalidField');
+    }
+    else {
+      this.saveEditionFields(body);
+    }
+  }
+
+  saveEditionFields(body) {
+    let sites = Array.isArray(this.state.data) ? this.state.data : [];
+    let sitecodes = sites.map(a => a.SiteCode).join(",");
+    this.setState({ updatingData: true });
+    let url = ConfigData.CLOCKWORK_EDITION_DATE;
+    url += '?decisionCode=' + body.decisionCode;
+    url += '&ConfDate=' + body.ConfDate;
+    url += '&sitecodes=' + sitecodes;
+    url += '&id=' + this.props.editionId;
+    this.dl.fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        if (data?.Success) {
+          let updatedData = sites.map(s => ({ ...s, DecisionCode: body.decisionCode, ConfDate: body.ConfDate }));
+          this.setState({ data: updatedData, fieldChanged: false, updatingData: false });
+        } else {
+          this.setState({ updatingData: false });
+          this.showMessage("Error: " + data.Message);
+        }
+      })
+  }
+
+  cleanEditFields(activeKey) {
+    let original = Array.isArray(this.state.data) ? this.state.data[0] : null;
+    let form = document.getElementById("edition_form");
+    if (form && original) {
+      form.decisionCode.value = original.DecisionCode ?? "";
+      form.ConfDate.value = original.ConfDate ?? "";
+    }
+    if (activeKey) {
+      this.setActiveKey(activeKey);
+    }
+    this.setState({ fieldChanged: false });
   }
 
   cleanUnsavedChanges(activeKey) {

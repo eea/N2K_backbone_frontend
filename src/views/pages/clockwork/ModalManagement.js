@@ -46,7 +46,6 @@ export class ModalManagement extends Component {
     this.state = {
       activeKey: 1,
       loading: false,
-      notValidField: [],
       comments: [],
       documents: [],
       newComment: false,
@@ -60,6 +59,7 @@ export class ModalManagement extends Component {
       fieldChanged: false,
       updatingData: false,
       editionId: null,
+      savedConfirmation: false,
       modalValues : {
         visibility: false,
         close: () => {
@@ -119,7 +119,6 @@ export class ModalManagement extends Component {
     this.setState({
       activeKey: 1,
       loading: false,
-      notValidField: [],
       comments: [],
       documents: [],
       newComment: false,
@@ -132,6 +131,7 @@ export class ModalManagement extends Component {
       message: "",
       fieldChanged: false,
       editionId: null,
+      savedConfirmation: false,
     });
   }
 
@@ -193,7 +193,6 @@ export class ModalManagement extends Component {
           <CCloseButton onClick={() => this.closeModal()} />
         </CModalHeader>
         <CModalBody >
-          {this.state.message && <CAlert color="danger">{this.state.message}</CAlert>}
           <CNav variant="tabs" role="tablist">
             <CNavItem>
               <CNavLink
@@ -318,11 +317,6 @@ export class ModalManagement extends Component {
       <CTabPane role="tabpanel" aria-labelledby="home-tab" visible={this.state.activeKey === 1}>
         <CForm id="siteedition_form">
           <CRow className="py-3">
-            {this.state.notValidField.length > 0 &&
-              <CAlert color="danger">
-                {this.state.notValidField}
-              </CAlert>
-            }
             <div className="release-group">
               {!this.isSingleSelected() && (
                 <>
@@ -342,6 +336,7 @@ export class ModalManagement extends Component {
                 </>
               )}
               <CForm id="release_form">
+                {this.state.message && <CAlert color="danger">{this.state.message}</CAlert>}
                 {this.isSingleSelected() && (
                   <>
                     <CRow className="px-3 mb-4">
@@ -351,7 +346,7 @@ export class ModalManagement extends Component {
                       </CCol>
                       <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">First publication list</label>
-                        <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PublicationList} />
+                        <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PublicationList.replace(/,/g, ", ")} />
                       </CCol>
                       <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">SCI proposed date</label>
@@ -361,7 +356,7 @@ export class ModalManagement extends Component {
                   </>
                 )}
                 <CRow className="px-3 mb-4">
-                  <CCol sm={12} md={4} lg={4}>
+                  <CCol sm={12} md={this.isSingleSelected() ? 4 : 6} lg={this.isSingleSelected() ? 4 : 6}>
                     <label className="mb-3">Code of the decision</label><span className="mandatory">*</span>
                     <CFormInput
                       className="mb-2"
@@ -374,7 +369,7 @@ export class ModalManagement extends Component {
                       defaultValue={this.isSingleSelected() ? this.props.selectedCodes[0].DecisionCode : null}
                     />
                   </CCol>
-                  <CCol sm={12} md={4} lg={4}>
+                  <CCol sm={12} md={this.isSingleSelected() ? 4 : 6} lg={this.isSingleSelected() ? 4 : 6}>
                     <label className="mb-3">SCI confirmed date</label><span className="mandatory">*</span>
                     <div className="input-date">
                       <input
@@ -394,6 +389,15 @@ export class ModalManagement extends Component {
                     </CCol>
                   )}
                 </CRow>
+                {this.isSingleSelected() && this.props.selectedCodes[0].SCIOverwriten ? (
+                  <CRow className="px-3 mb-4">
+                    <p>SCI confirmed date inherited</p>
+                  </CRow>
+                ) : ((this.isSingleSelected() && this.props.selectedCodes[0].ConfDate) || this.state.savedConfirmation) ? (
+                  <CRow className="px-3 mb-4">
+                    <p>Even when published in the same list, the confirmed date for some sites may differ by a few days.</p>
+                  </CRow>
+                ) : null}
               </CForm>
             </div>
           </CRow>
@@ -481,13 +485,20 @@ export class ModalManagement extends Component {
       document.querySelector("#release_form input[name='ConfDate']").classList.add('invalidField');
     }
     else if(this.isConfDateAfterDesigDate(body.ConfDate)) {
-      this.showMessage("SCI confirmed date can't be later than SAC designated date");
+      let earliestDesigDate = this.getEarliestDesigDate();
+      this.showMessage("SCI confirmed date can't be later than SAC designated date" + (earliestDesigDate ? " (" + this.formatDate(earliestDesigDate) + ")" : ""));
       document.querySelector("#release_form input[name='ConfDate']").classList.add('invalidField');
     }
     else {
       this.addConfirmationDate();
     }
   };
+
+  getEarliestDesigDate() {
+    let desigDates = this.props.selectedCodes.map(site => site.DesigDate).filter(Boolean);
+    if (desigDates.length === 0) return null;
+    return desigDates.reduce((earliest, date) => new Date(date) < new Date(earliest) ? date : earliest);
+  }
 
   isConfDateAfterDesigDate(confDate) {
     return this.props.selectedCodes.some(site => site.DesigDate && new Date(confDate) > new Date(site.DesigDate));
@@ -497,6 +508,7 @@ export class ModalManagement extends Component {
     if (e.target.classList.contains('invalidField')) {
       e.target.classList.remove('invalidField');
     }
+    this.setState({ savedConfirmation: false });
     this.checkForChanges();
   }
 
@@ -1015,11 +1027,12 @@ export class ModalManagement extends Component {
     url += '?decisionCode=' + body.decisionCode;
     url += '&ConfDate=' + body.ConfDate;
     url += '&sitecodes=' + sitecodes;
+    url += '&Id=-1';
     this.dl.fetch(url)
     .then(response => response.json())
     .then(data => {
       if(data?.Success) {
-        this.setState({ fieldChanged: false, updatingData: false, editionId: data.Data });
+        this.setState({ fieldChanged: false, updatingData: false, editionId: data.Data, savedConfirmation: true });
       } else { this.showMessage("Error: " + data.Message) }
     })
   }

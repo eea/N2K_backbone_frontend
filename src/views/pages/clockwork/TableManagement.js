@@ -15,6 +15,7 @@ import merge from './../../../assets/images/merge.svg'
 import split from './../../../assets/images/split.svg'
 import creation from './../../../assets/images/creation.svg'
 import deletion from './../../../assets/images/deletion.svg'
+import inherited from './../../../assets/images/inherited.svg'
 
   const IndeterminateCheckbox = React.forwardRef(
     ({ indeterminate, ...rest }, ref) => {
@@ -310,6 +311,9 @@ onChange={e => setPageSize(Number(e.target.value))}
         {
           Header: 'First publication list',
           accessor: 'PublicationList',
+          Cell: ({ cell }) => (
+            cell.value.replace(/,/g, ", ")
+          ),
         },
         {
           Header: 'Code of the decision',
@@ -385,6 +389,27 @@ onChange={e => setPageSize(Number(e.target.value))}
                 >
                   <div className="btn-icon btn-hover">
                     <CImage src={deletion} className="ico--md "></CImage>
+                  </div>
+                </CTooltip>
+              )
+            else
+              return (null);
+          },
+        },
+        {
+          Header: () => null, 
+          accessor: 'SCIOverwriten',
+          Cell: ({ row }) => {
+            if(row.values.SCIOverwriten)
+              return (
+                <CTooltip
+                  content="SCI confirmed date inherited"
+                  placement="top"
+                >
+                  <div className="btn-icon btn-hover">
+                    <div className="btn-icon btn-hover">
+                      <CImage src={inherited} className="ico--md "></CImage>
+                    </div>
                   </div>
                 </CTooltip>
               )
