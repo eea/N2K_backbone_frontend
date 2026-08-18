@@ -201,6 +201,9 @@ import deletion from './../../../assets/images/deletion.svg'
         {
           Header: 'First publication list',
           accessor: 'PublicationList',
+          Cell: ({ cell }) => (
+            cell.value.replace(/,/g, ", ")
+          ),
         },
         {
           Header: 'Edition date',
