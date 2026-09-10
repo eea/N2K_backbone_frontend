@@ -312,7 +312,7 @@ onChange={e => setPageSize(Number(e.target.value))}
           Header: 'First publication list',
           accessor: 'PublicationList',
           Cell: ({ cell }) => (
-            cell.value.replace(/,/g, ", ")
+            cell.value?.replace(/,/g, ", ")
           ),
         },
         {

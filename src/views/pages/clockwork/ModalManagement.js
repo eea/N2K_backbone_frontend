@@ -346,7 +346,7 @@ export class ModalManagement extends Component {
                       </CCol>
                       <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">First publication list</label>
-                        <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PublicationList.replace(/,/g, ", ")} />
+                        <CFormInput type="text" disabled defaultValue={this.props.selectedCodes[0].PublicationList?.replace(/,/g, ", ")} />
                       </CCol>
                       <CCol sm={12} md={4} lg={4}>
                         <label className="mb-3">SCI proposed date</label>

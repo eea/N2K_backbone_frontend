@@ -427,7 +427,7 @@ export class ModalHistory extends Component {
             else if(k === "PropDate" || k === "ConfDate" || k === "DesigDate")
               return (<CTableDataCell key={k}>{v && this.formatDate(v)}</CTableDataCell>)
             else if(k === "PublicationList")
-              return (<CTableDataCell key={k}>{v.replace(/,/g, ", ")}</CTableDataCell>)
+              return (<CTableDataCell key={k}>{v?.replace(/,/g, ", ")}</CTableDataCell>)
             return (<CTableDataCell key={k}>{v}</CTableDataCell>)
           })}
         </CTableRow>
