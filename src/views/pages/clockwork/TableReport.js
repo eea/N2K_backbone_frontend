@@ -151,7 +151,7 @@ import deletion from './../../../assets/images/deletion.svg'
             <select
               className='form-select'
               value={pageSize}
-              onChange={e => setPageSize(Number(e.target.value))}
+              onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0);}}
             >
               {[10, 20, 30, 40, 50].map(pageSize => (
                 <option key={pageSize} value={pageSize}>

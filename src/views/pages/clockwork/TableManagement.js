@@ -82,7 +82,7 @@ import inherited from './../../../assets/images/inherited.svg'
   
   fuzzyTextFilterFn.autoRemove = val => !val
 
-  function Table({ columns, data, setSelected, disableSelection }) {
+  function Table({ columns, data, setSelected, disableSelection, currentPage, currentSize, loadPage }) {
 
     const [selectedRows, setSelectedRows] = useState(0);
 
@@ -132,7 +132,7 @@ import inherited from './../../../assets/images/inherited.svg'
         data,
         defaultColumn,
         filterTypes,
-        initialState: {pageSize: 30, pageIndex: 0},
+        initialState: {pageIndex: currentPage || 0, pageSize: currentSize || 30},
         // manualPagination: true,
         // pageCount: pgCount,
       },
@@ -218,10 +218,10 @@ import inherited from './../../../assets/images/inherited.svg'
             
         </pre>
         <CPagination>
-<CPaginationItem onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
+<CPaginationItem onClick={() => {gotoPage(0); loadPage(0, currentSize);}} disabled={!canPreviousPage}>
             <i className="fa-solid fa-angles-left"></i>
           </CPaginationItem>
-<CPaginationItem onClick={() => previousPage()} disabled={!canPreviousPage}>
+<CPaginationItem onClick={() => {previousPage(); loadPage(pageIndex - 1, currentSize);}} disabled={!canPreviousPage}>
             <i className="fa-solid fa-angle-left"></i>
           </CPaginationItem>
           <span>
@@ -231,10 +231,10 @@ import inherited from './../../../assets/images/inherited.svg'
             </strong>{' '}
             ({data.length === 1 ? data.length + " result" : data.length + " results"})
           </span>
-          <CPaginationItem onClick={() => nextPage()} disabled={!canNextPage}>
+          <CPaginationItem onClick={() => {nextPage(); loadPage(pageIndex + 1, currentSize);}} disabled={!canNextPage}>
             <i className="fa-solid fa-angle-right"></i>
           </CPaginationItem>
-<CPaginationItem onClick={() => gotoPage(pageOptions.length - 1)} disabled={!canNextPage}>
+<CPaginationItem onClick={() => {gotoPage(pageOptions.length - 1); loadPage(pageOptions.length - 1, currentSize);}} disabled={!canNextPage}>
             <i className="fa-solid fa-angles-right"></i>
           </CPaginationItem>
           <div className='pagination-rows'>
@@ -242,7 +242,7 @@ import inherited from './../../../assets/images/inherited.svg'
             <select
               className='form-select'
               value={pageSize}
-onChange={e => setPageSize(Number(e.target.value))}
+onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0); loadPage(0, Number(e.target.value));}}
             >
               {[10, 20, 30, 40, 50].map(pageSize => (
                 <option key={pageSize} value={pageSize}>
@@ -260,8 +260,15 @@ onChange={e => setPageSize(Number(e.target.value))}
     const [isLoading, setIsLoading] = useState(false);
     const [changesData, setChangesData] = useState([]);
     const [errorRequest, setErrorRequest] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [currentSize, setCurrentSize] = useState(30);
 
     let dl = new(DataLoader);
+
+    let loadPage = (page, size) => {
+      setCurrentPage(page);
+      setCurrentSize(size);
+    }
 
     const formatDate = (date) => {
       date = new Date(date);
@@ -496,6 +503,9 @@ onChange={e => setPageSize(Number(e.target.value))}
           data={changesData}
           setSelected={props.setSelected}
           disableSelection={props.bioregion === "all"}
+          currentPage={currentPage}
+          currentSize={currentSize}
+          loadPage={loadPage}
         />
         {props.showModal && showModal(props.showModal)}
       </>
