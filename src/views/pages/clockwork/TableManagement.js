@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTable, usePagination, useFilters,useGlobalFilter, useAsyncDebounce, useSortBy, useExpanded, useRowSelect } from 'react-table'
 import {matchSorter} from 'match-sorter'
 import ConfigData from '../../../config.json';
@@ -168,6 +168,13 @@ import inherited from './../../../assets/images/inherited.svg'
       }
     }, [selectedRowIds, data]);
 
+    useEffect(() => {
+      if(pageIndex > 0 && pageIndex >= pageOptions.length) {
+        gotoPage(0);
+        loadPage(0, currentSize);
+      }
+    }, [pageOptions.length]);
+
     // Render the UI for your table
     return (
       <>
@@ -262,6 +269,7 @@ onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0); loadPage(0, Nu
     const [errorRequest, setErrorRequest] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const [currentSize, setCurrentSize] = useState(30);
+    const prevViewKey = useRef(props.country + '|' + props.bioregion + '|' + JSON.stringify(props.filters));
 
     let dl = new(DataLoader);
 
@@ -483,6 +491,11 @@ onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0); loadPage(0, Nu
         setIsLoading(false);
         props.setSitecodes({});
         return;
+      }
+      const viewKey = props.country + '|' + props.bioregion + '|' + JSON.stringify(props.filters);
+      if(prevViewKey.current !== viewKey) {
+        prevViewKey.current = viewKey;
+        setCurrentPage(0);
       }
       loadData();
     }, [props.country, props.loadingCountries, props.bioregion, props.loadingBioregions, props.filters, props.refresh]);

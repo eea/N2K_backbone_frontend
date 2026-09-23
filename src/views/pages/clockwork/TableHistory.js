@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTable, usePagination, useFilters,useGlobalFilter, useAsyncDebounce, useSortBy, useExpanded, useRowSelect } from 'react-table'
 import {matchSorter} from 'match-sorter'
 import ConfigData from '../../../config.json';
@@ -77,7 +77,7 @@ import deletion from './../../../assets/images/deletion.svg'
       nextPage,
       previousPage,
       setPageSize,
-      state: { pageIndex, pageSize },
+      state: { pageIndex, pageSize, filters, globalFilter },
     } = useTable(
       {
         columns,
@@ -93,6 +93,23 @@ import deletion from './../../../assets/images/deletion.svg'
       usePagination,
       useRowSelect
     )
+
+    useEffect(() => {
+      if(pageIndex > 0 && pageIndex >= pageOptions.length) {
+        gotoPage(0);
+        loadPage(0, currentSize);
+      }
+    }, [pageOptions.length]);
+
+    const isMounted = React.useRef(false);
+    useEffect(() => {
+      if(!isMounted.current) {
+        isMounted.current = true;
+        return;
+      }
+      gotoPage(0);
+      loadPage(0, currentSize);
+    }, [JSON.stringify(filters), globalFilter]);
 
     // Render the UI for your table
     return (
@@ -171,6 +188,7 @@ import deletion from './../../../assets/images/deletion.svg'
     const [errorRequest, setErrorRequest] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const [currentSize, setCurrentSize] = useState(30);
+    const prevViewKey = useRef(props.country + '|' + props.bioregion);
 
     let dl = new(DataLoader);
 
@@ -279,6 +297,11 @@ import deletion from './../../../assets/images/deletion.svg'
         setIsLoading(false);
         props.setSitecodes({});
         return;
+      }
+      const viewKey = props.country + '|' + props.bioregion;
+      if(prevViewKey.current !== viewKey) {
+        prevViewKey.current = viewKey;
+        setCurrentPage(0);
       }
       loadData();
     }, [props.country, props.loadingCountries, props.bioregion, props.loadingBioregions, props.refresh]);
