@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTable, usePagination, useFilters,useGlobalFilter, useAsyncDebounce, useSortBy, useExpanded, useRowSelect } from 'react-table'
 import {matchSorter} from 'match-sorter'
 import ConfigData from '../../../config.json';
@@ -39,7 +39,7 @@ import deletion from './../../../assets/images/deletion.svg'
   
   fuzzyTextFilterFn.autoRemove = val => !val
 
-  function Table({ columns, data }) {
+  function Table({ columns, data, currentPage, currentSize, loadPage }) {
 
     const filterTypes = React.useMemo(
         () => ({
@@ -77,14 +77,14 @@ import deletion from './../../../assets/images/deletion.svg'
       nextPage,
       previousPage,
       setPageSize,
-      state: { pageIndex, pageSize },
+      state: { pageIndex, pageSize, filters, globalFilter },
     } = useTable(
       {
         columns,
         data,
         defaultColumn,
         filterTypes,
-        initialState: {pageSize: 30, pageIndex: 0},
+        initialState: {pageIndex: currentPage || 0, pageSize: currentSize || 30},
       },
       useFilters,
       useGlobalFilter,
@@ -93,6 +93,23 @@ import deletion from './../../../assets/images/deletion.svg'
       usePagination,
       useRowSelect
     )
+
+    useEffect(() => {
+      if(pageIndex > 0 && pageIndex >= pageOptions.length) {
+        gotoPage(0);
+        loadPage(0, currentSize);
+      }
+    }, [pageOptions.length]);
+
+    const isMounted = React.useRef(false);
+    useEffect(() => {
+      if(!isMounted.current) {
+        isMounted.current = true;
+        return;
+      }
+      gotoPage(0);
+      loadPage(0, currentSize);
+    }, [JSON.stringify(filters), globalFilter]);
 
     // Render the UI for your table
     return (
@@ -127,10 +144,10 @@ import deletion from './../../../assets/images/deletion.svg'
             
         </pre>
         <CPagination>
-          <CPaginationItem onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
+          <CPaginationItem onClick={() => {gotoPage(0); loadPage(0, currentSize);}} disabled={!canPreviousPage}>
             <i className="fa-solid fa-angles-left"></i>
           </CPaginationItem>
-        <CPaginationItem onClick={() => previousPage()} disabled={!canPreviousPage}>
+        <CPaginationItem onClick={() => {previousPage(); loadPage(pageIndex - 1, currentSize);}} disabled={!canPreviousPage}>
             <i className="fa-solid fa-angle-left"></i>
           </CPaginationItem>
           <span>
@@ -140,10 +157,10 @@ import deletion from './../../../assets/images/deletion.svg'
             </strong>{' '}
             ({data.length === 1 ? data.length + " result" : data.length + " results"})
           </span>
-          <CPaginationItem onClick={() => nextPage()} disabled={!canNextPage}>
+          <CPaginationItem onClick={() => {nextPage(); loadPage(pageIndex + 1, currentSize);}} disabled={!canNextPage}>
             <i className="fa-solid fa-angle-right"></i>
           </CPaginationItem>
-          <CPaginationItem onClick={() => gotoPage(pageOptions.length - 1)} disabled={!canNextPage}>
+          <CPaginationItem onClick={() => {gotoPage(pageOptions.length - 1); loadPage(pageOptions.length - 1, currentSize);}} disabled={!canNextPage}>
             <i className="fa-solid fa-angles-right"></i>
           </CPaginationItem>
           <div className='pagination-rows'>
@@ -151,7 +168,7 @@ import deletion from './../../../assets/images/deletion.svg'
             <select
               className='form-select'
               value={pageSize}
-              onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0);}}
+              onChange={e => {setPageSize(Number(e.target.value)); gotoPage(0); loadPage(0, Number(e.target.value));}}
             >
               {[10, 20, 30, 40, 50].map(pageSize => (
                 <option key={pageSize} value={pageSize}>
@@ -169,8 +186,16 @@ import deletion from './../../../assets/images/deletion.svg'
     const [isLoading, setIsLoading] = useState(false);
     const [changesData, setChangesData] = useState([]);
     const [errorRequest, setErrorRequest] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [currentSize, setCurrentSize] = useState(30);
+    const prevViewKey = useRef(props.country + '|' + props.bioregion + '|' + JSON.stringify(props.filters));
 
     let dl = new(DataLoader);
+
+    let loadPage = (page, size) => {
+      setCurrentPage(page);
+      setCurrentSize(size);
+    }
 
     const formatDate = (date) => {
       date = new Date(date);
@@ -351,6 +376,11 @@ import deletion from './../../../assets/images/deletion.svg'
         props.setSitecodes({});
         return;
       }
+      const viewKey = props.country + '|' + props.bioregion + '|' + JSON.stringify(props.filters);
+      if(prevViewKey.current !== viewKey) {
+        prevViewKey.current = viewKey;
+        setCurrentPage(0);
+      }
       loadData();
     }, [props.country, props.loadingCountries, props.bioregion, props.loadingBioregions,, props.filters, props.refresh]);
 
@@ -365,9 +395,12 @@ import deletion from './../../../assets/images/deletion.svg'
     }
     return (
       <>
-        <Table 
-          columns={columns} 
-          data={changesData} 
+        <Table
+          columns={columns}
+          data={changesData}
+          currentPage={currentPage}
+          currentSize={currentSize}
+          loadPage={loadPage}
         />
         {props.showModal && showModal(props.showModal)}
       </>
