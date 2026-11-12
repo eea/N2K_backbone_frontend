@@ -328,3 +328,8 @@ html {
   font-weight: bold;
   margin-left: 0.25rem;
 }
+
+.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}

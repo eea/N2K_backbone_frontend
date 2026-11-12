@@ -409,5 +409,13 @@ form {
     &::-webkit-calendar-picker-indicator {
       cursor: pointer;
     }
+    &::-webkit-datetime-edit,
+    &::-webkit-datetime-edit-text {
+      color: $gray-500;
+    }
+    &:valid::-webkit-datetime-edit,
+    &:valid::-webkit-datetime-edit-text {
+      color: $black;
+    }
   }
 }

@@ -658,24 +658,24 @@ const Sitechanges = () => {
               <div>
                 <CAlert color="danger" visible={errorMessage.length > 0}>{errorMessage}</CAlert>
               </div>
-              <div className="d-flex flex-start align-items-center p-3 card-site-level">
+              <div className={"d-flex flex-start align-items-center p-3 card-site-level" + ((loadingSites || statusLoaded.length !== 3) ? " disabled" : "")}>
                 <div className="me-5"><h2 className="card-site-level-title">Site Level ONLY</h2></div>
                 <div>
                   <ul className="btn--list">
                     <li>
-                      <div className="checkbox" disabled={loadingSites || statusLoaded.length !== 3}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="site_check_critical" checked={level==="Critical"} onClick={()=>changeLevel("Critical")} readOnly/>
                         <label htmlFor="site_check_critical" className="input-label badge color--critical">Critical</label>
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={loadingSites || statusLoaded.length !== 3}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="site_check_warning" checked={level==="Warning"} onClick={()=>changeLevel("Warning")} readOnly/>
                         <label htmlFor="site_check_warning" className="input-label badge color--warning">Warning</label>
                       </div>
                     </li>
                     <li>
-                      <div className="checkbox" disabled={loadingSites || statusLoaded.length !== 3}>
+                      <div className="checkbox">
                         <input type="checkbox" className="input-checkbox" id="site_check_info" checked={level==="Info"} onClick={()=>changeLevel("Info")} readOnly/>
                         <label htmlFor="site_check_info" className="input-label badge color--info">Info</label>
                       </div>
