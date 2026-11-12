@@ -72,6 +72,11 @@ const AppHeader = (props) => {
                       </NavLink>
                     </li>
                     <li className="header__item">
+                      <NavLink to="/clockwork/overview" activeClassName='header-active' isActive={()=>{return props.page.includes('clockwork')?true:false}}>
+                        Clockwork
+                      </NavLink>
+                    </li>
+                    <li className="header__item">
                       <NavLink to="/reports/releasesoverview" activeClassName='header-active' isActive={()=>{return props.page.includes('reports')?true:false}}>
                         Reports
                       </NavLink>

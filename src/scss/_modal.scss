@@ -235,3 +235,72 @@
     }
   }
 }
+
+.lineage-diagram {
+  &--container {
+    background: $primary-25;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin: 0 auto;
+    svg {
+      display: block;
+      margin: auto;
+    }
+  }
+  &--header {
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    color: $primary-base;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  &--chip {
+    text {
+      text-anchor: middle;
+    }
+    &-code {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    &-name {
+      font-size: 13.5px;
+      font-weight: 400;
+    }
+    &.reference {
+      rect {
+        stroke: $gray-400;
+        fill: white;
+      }
+      text {
+        fill: $gray-base;
+      }
+      .lineage-diagram--chip-name {
+        fill: $gray-base;
+      }
+    }
+    &.submission {
+      rect {
+        fill: $primary-base;
+      }
+      text {
+        fill: white;
+      }
+      .lineage-diagram--chip-name {
+        opacity: 0.85;
+      }
+    }
+  }
+  &--line {
+    fill: none;
+    stroke: $gray-400;
+    stroke-width: 1.5;
+  }
+  &--arrow {
+    fill: $gray-400;
+  }
+}

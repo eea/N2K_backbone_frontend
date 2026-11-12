@@ -143,15 +143,13 @@ export class ModalLineage extends Component {
       changes = [changes]
     if(changes.length === 0)
       return;
-    let heads = Object.keys(changes[0]).filter(v => v !== "ReleaseDate" && v !== "SiteStatus").map(v => {
+    let heads = Object.keys(changes[0]).filter(v => v !== "ReleaseDate" && v !== "SiteStatus" && v !== "Length").map(v => {
       if(v === "BioRegion")
         return "Biogeographical Region"
       if(v === "AreaSDF")
         return "Area SDF (ha)"
       if(v === "AreaGEO")
         return "Area Geometry (ha)"
-      if(v === "Length")
-        return v + " (km)"
       if(v === "Status")
         return "Lineage Status"
       else
@@ -165,7 +163,7 @@ export class ModalLineage extends Component {
           {Object.entries(changes[i]).map(([k,v]) => {
             if(k == "SiteType")
               return (<CTableDataCell key={k + "_" + v}> {UtilsData.SITE_TYPES[v]} </CTableDataCell>) 
-            else if(k !== "ReleaseDate" && k !== "SiteStatus")
+            else if(k !== "ReleaseDate" && k !== "SiteStatus" && k !== "Length")
               return (<CTableDataCell key={k + "_" + v}> {v} </CTableDataCell>) 
             })
           }
