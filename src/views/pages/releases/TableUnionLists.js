@@ -36,13 +36,13 @@ import UtilsData from '../../../data/utils.json';
   function getCellColor(cell) {
     if(cell.row.original.Changes !== "ADDED" && cell.row.original.Changes !== "DELETED" && cell.value?.Change !== undefined && cell.value?.Change !== null) {
       let value = cell.value.Change;
-      if(value === "AREA_INCREASED" || value === "LENGTH_INCREASED") {
+      if(value === "AREA_INCREASED") {
         return UtilsData.COLORS.Green;
       }
-      else if(value === "AREA_DECREASED" || value === "LENGTH_DECREASED") {
+      else if(value === "AREA_DECREASED") {
         return UtilsData.COLORS.Red;
       }
-      else if(value.includes("SITENAME") || value.includes("PRIORITY") || value.includes("AREA") || value.includes("LENGTH") || value.includes("LATITUDE") || value.includes("LONGITUDE")) {
+      else if(value.includes("SITENAME") || value.includes("PRIORITY") || value.includes("AREA") || value.includes("LATITUDE") || value.includes("LONGITUDE")) {
         return UtilsData.COLORS.Red;
       }
     }
@@ -158,13 +158,6 @@ import UtilsData from '../../../data/utils.json';
         {
           Header: 'Area (ha)',
           accessor: 'Area',
-          Cell: ({ row, cell }) => {
-            return cell.value?.Target === undefined ? cell.value : cell.value?.Target;
-          }
-        },
-        {
-          Header: 'Length (km)',
-          accessor: 'Length',
           Cell: ({ row, cell }) => {
             return cell.value?.Target === undefined ? cell.value : cell.value?.Target;
           }

@@ -133,7 +133,7 @@
         "path": "/#/releases/unionlists",
         "name": "Union Lists",
         "option": "unionlists",
-        "description": "There are 9 biogeographical regions (the Union lists) and 5 marine biogeographical regions. \nThe Union lists data for a site are: the biogeographical region, code, name, priority, SDF area, length, centre coordinates. \nThe tool shows SCI sites affected by a change (changes related to a marine biogeographical region are not reported). \nSCI with no-change with respect to the Union lists data are not shown. \n\nTo download data: \n• Download Updated Union lists: download the Union lists where a change was detected \n• Download Union lists: download the 9 Union lists"
+        "description": "There are 9 biogeographical regions (the Union lists) and 5 marine biogeographical regions. \nThe Union lists data for a site are: the biogeographical region, code, name, priority, SDF area, centre coordinates. \nThe tool shows SCI sites affected by a change (changes related to a marine biogeographical region are not reported). \nSCI with no-change with respect to the Union lists data are not shown. \n\nTo download data: \n• Download Updated Union lists: download the Union lists where a change was detected \n• Download Union lists: download the 9 Union lists"
       }
     ],
     "reports": [

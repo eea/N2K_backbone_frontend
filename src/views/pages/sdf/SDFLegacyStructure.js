@@ -238,6 +238,15 @@ const SDFVisualization = (props) => {
                     }
                   });
                   value = Object.keys(tableHeader).map(a => ({ "Type": tableHeader[a], "Percent": val.filter(b => b.Type === a).length ? val.find(b => b.Type === a).Percent : 0 }));
+                  if(order[section+"Ownership"]) {
+                    let sortColumn = Object.keys(ConfigSDF.Ownership).find(key => ConfigSDF.Ownership[key] === order[section+"Ownership"].column);
+                    if(sortColumn) {
+                      let isNumericColumn = value.some(item => typeof item[sortColumn] === 'number');
+                      let collator = new Intl.Collator([], { numeric: false, sensitivity: 'base' });
+                      let compareValues = (a, b) => isNumericColumn ? (a - b) : collator.compare(a, b);
+                      value.sort((a, b) => order[section+"Ownership"].order === "asc" ? compareValues(a[sortColumn], b[sortColumn]) : compareValues(b[sortColumn], a[sortColumn]));
+                    }
+                  }
                   let total = value.map(a => a["Percent"]).reduce((a, b) => a + b, 0);
                   value.push({ "Type": "Total", "Percent": parseFloat((total).toFixed(4)) });
                 } else {
@@ -366,7 +375,8 @@ const SDFVisualization = (props) => {
               )
             )
           case "table":
-            let header = Object.keys(value[0]).map(a => {
+            let columns = Object.keys(value[0]).filter(a => a !== "SpeciesEunisId");
+            let header = columns.map(a => {
               return (
                 <th className={order[section + field]?.column === a ? "sorted" : ""} scope="col" key={a} onClick={() => sortFields(section, field, a)}>
                   {a}
@@ -374,15 +384,12 @@ const SDFVisualization = (props) => {
                 </th>
               )
             });
-            let checkCellLink = (cell, value) => {
-              if (field === "HabitatTypes" && cell === "Code") {
-                value = <a href={"https://eunis.eea.europa.eu/habitats_code2000/" + value} target="blank">{value}</a>
+            let checkCellLink = (cell, value, row) => {
+              if(field === "HabitatTypes" && cell === "Code") {
+                value = <a href={ConfigSDF.Links.BiseHabitats + value} target="_blank">{value}</a>
               }
-              else if ((field === "Species" || field === "OtherSpecies") && cell === "Scientific Name" && value !== "-") {
-                value = <a href={"https://eunis.eea.europa.eu/species/" + value} target="blank">{value}</a>
-              }
-              else if ((field === "Species" || field === "OtherSpecies") && cell === "Code" && value !== "-") {
-                value = <a href={"https://eunis.eea.europa.eu/species_code2000/" + value} target="blank">{value}</a>
+              else if((field === "Species" || field === "OtherSpecies") && cell === "Scientific Name" && row.SpeciesEunisId) {
+                value = <a href={ConfigSDF.Links.BiseSpecies + row.SpeciesEunisId} target="_blank">{value}</a>
               }
               return value;
             }
@@ -393,8 +400,9 @@ const SDFVisualization = (props) => {
               }
               return (
                 <tr style={{ backgroundColor: color ? color : "" }} key={"tr_" + i}>
-                  {Object.keys(value[0]).map((cell, ii) => {
-                    return <CTableDataCell key={"tc_" + i + ii}><span>{checkCellLink(cell, row[cell])}</span></CTableDataCell>
+                  {columns.map((cell, ii) => {
+                    const isStrictlyNumeric = typeof row[cell] === 'number';
+                    return <td key={"tc_" + i + ii} style={{ textAlign: isStrictlyNumeric ? 'right' : 'left' }}><span>{checkCellLink(cell, row[cell], row)}</span></td>
                   })}
                 </tr>
               )
@@ -456,7 +464,8 @@ const SDFVisualization = (props) => {
                 return (
                   <tr key={"tr_" + i}>
                     {Object.keys(a[1][0]).map((cell, ii) => {
-                      return <CTableDataCell key={"tc_" + i + ii}>{row[cell]}</CTableDataCell>
+                      const isStrictlyNumeric = typeof row[cell] === 'number';
+                      return <td key={"tc_" + i + ii} style={{ textAlign: isStrictlyNumeric ? 'right' : 'left' }}>{row[cell]}</td>
                     })}
                   </tr>
                 )
@@ -544,14 +553,16 @@ const SDFVisualization = (props) => {
   const sortFields = (section, field, column) => {
     let colName = column;
     column = Object.keys(ConfigSDF[field]).find(key => ConfigSDF[field][key] === column);
-    var collator = new Intl.Collator([], { numeric: false, sensitivity: 'base' });
     function getValue(obj, path) {
       if (!path) return obj;
       const properties = path.split('.');
       return getValue(obj[properties.shift()], properties.join('.'))
     }
     let path = field === "GeneralCharacter" || field === "NegativeThreats" ? [field, field].join(".") : field === "PositiveThreats" ? ["NegativeThreats", field].join(".") : field;
-
+      let currentValues = getValue(data, [section, path].join('.'));
+      let isNumericColumn = Array.isArray(currentValues) && currentValues.some(item => typeof item[column] === 'number');
+      var collator = new Intl.Collator([], { numeric: false, sensitivity: 'base' });
+      var compareValues = (a, b) => isNumericColumn ? (a - b) : collator.compare(a, b);
     if (order[section + field]?.column === colName && order[section + field].order === "asc") {
       setOrder((prevState) => ({
         ...prevState,
@@ -563,17 +574,17 @@ const SDFVisualization = (props) => {
           ...prevState[section],
           ...(field === "GeneralCharacter" && {
             [field]: {
-              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[b.Code] : b[column] === null ? "" : b[column], field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[a.Code] : a[column] === null ? "" : a[column]))
+              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[b.Code] : b[column] === null ? "" : b[column], field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[a.Code] : a[column] === null ? "" : a[column]))
             }
           }),
           ...(field.includes("Threats") && {
             ["NegativeThreats"]: {
               ...prevState[section]["NegativeThreats"],
-              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(b[column] === null ? "" : b[column], a[column] === null ? "" : a[column]))
+              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(b[column] === null ? "" : b[column], a[column] === null ? "" : a[column]))
             }
           }),
           ...((field !== "GeneralCharacter" && !field.includes("Threats")) && {
-            [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(b[column] === null ? "" : b[column], a[column] === null ? "" : a[column]))
+            [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(b[column] === null ? "" : b[column], a[column] === null ? "" : a[column]))
           }),
         }
       }));
@@ -589,17 +600,17 @@ const SDFVisualization = (props) => {
           ...prevState[section],
           ...(field === "GeneralCharacter" && {
             [field]: {
-              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[a.Code] : a[column] === null ? "" : a[column], field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[b.Code] : b[column] === null ? "" : b[column]))
+              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[a.Code] : a[column] === null ? "" : a[column], field === "GeneralCharacter" && column === "HabitatClass" ? ConfigSDF.HabitatClasses[b.Code] : b[column] === null ? "" : b[column]))
             }
           }),
           ...(field.includes("Threats") && {
             ["NegativeThreats"]: {
               ...prevState[section]["NegativeThreats"],
-              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(a[column] === null ? "" : a[column], b[column] === null ? "" : b[column]))
+              [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(a[column] === null ? "" : a[column], b[column] === null ? "" : b[column]))
             }
           }),
           ...((field !== "GeneralCharacter" && !field.includes("Threats")) && {
-            [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => collator.compare(a[column] === null ? "" : a[column], b[column] === null ? "" : b[column]))
+            [field]: getValue(prevState, [section, path].join('.')).sort((a, b) => compareValues(a[column] === null ? "" : a[column], b[column] === null ? "" : b[column]))
           }),
         }
       }));
