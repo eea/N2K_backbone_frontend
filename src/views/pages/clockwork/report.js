@@ -92,7 +92,7 @@ const Report = () => {
           }
           countriesList.sort((a, b) => a.name.localeCompare(b.name));
           countriesList.unshift({name:"All", code:"all"});
-          //setPendingChanges(data.Data.some(a => a.HasPendingChanges));
+          setPendingChanges(data.Data.some(a => a.HasPendingChanges));
         }
         setCountries(countriesList);
         if(country === "" || !countriesList.some(a => a.code === country)) {
