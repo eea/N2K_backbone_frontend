@@ -94,7 +94,7 @@ const Clockwork = () => {
         {pendingChanges &&
           <CAlert color="primary" className="d-flex align-items-center">
             <CImage src={justificationRequiredImg} className="ico--md me-3"></CImage>
-            One or more countries have pending changes. Please manage these changes before editing the SCI dates.
+            One or more countries must be completed. Please complete them before editing the SCI dates.
           </CAlert>
         }
         {cards}
