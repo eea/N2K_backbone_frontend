@@ -31,7 +31,7 @@
     "coreui_library_short_version": "4.1"
   },
   "dependencies": {
-    "@coreui/chartjs": "^3.0.0",
+    "@coreui/chartjs": "^4.2.0",
     "@coreui/coreui": "^5.10.0",
     "@coreui/icons": "^2.1.0",
     "@coreui/icons-react": "^2.3.0",
