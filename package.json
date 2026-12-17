@@ -58,7 +58,7 @@
     "react-dom": "^17.0.2",
     "react-dual-listbox": "latest",
     "react-indiana-drag-scroll": "^3.0.1-alpha",
-    "react-redux": "^7.2.6",
+    "react-redux": "^9.3.1",
     "react-router-dom": "^5.3.1",
     "react-select": "^5.10.2",
     "react-table": "^7.7.0",
