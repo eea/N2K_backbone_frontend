@@ -1,0 +1,109 @@
+# Reusable workflow: builds the frontend, runs artifact security checks
+# and uploads the build output as an artifact.
+#
+# Callers must define the "artifact-<branch>" concurrency group at workflow
+# level (not here, a reusable workflow sharing its caller's group deadlocks).
+
+name: Build artifact (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      build-script:
+        description: npm script that builds the app (build_dev, build_stg, build_prod)
+        required: true
+        type: string
+      artifact-name:
+        description: Name of the uploaded build artifact
+        required: true
+        type: string
+      fail-on-audit:
+        description: Fail the build when npm audit finds high/critical vulnerabilities in production dependencies
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js version
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json pins and verifies each
+      # package's integrity hash; it fails if the lockfile is out of sync.
+      - name: npm ci
+        run: npm ci
+
+      # Security check: verify npm registry signatures and provenance
+      # attestations of every installed package.
+      - name: Verify package signatures
+        run: npm audit signatures
+
+      # Security check: known vulnerabilities in production dependencies.
+      - name: Audit production dependencies
+        id: audit
+        run: |
+          mkdir -p security-report
+          set +e
+          npm audit --omit=dev --audit-level=high > security-report/npm-audit.txt
+          status=$?
+          npm audit --omit=dev --json > security-report/npm-audit.json
+          set -e
+          {
+            echo "## npm audit (production dependencies)"
+            grep -E "^[0-9]+ vulnerabilit|^found 0 vulnerabilities" security-report/npm-audit.txt || echo "No audit summary line found"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=npm audit::High or critical vulnerabilities found in production dependencies. See the security report artifact."
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Generate SBOM
+        run: npm sbom --omit=dev --sbom-format cyclonedx > security-report/sbom.cdx.json
+
+      - name: npm build
+        run: npm run ${{ inputs.build-script }}
+        env:
+          CI: false
+
+      # Security check: checksums of every file in the artifact, so a deployed
+      # package can be verified against what this run built.
+      - name: Generate artifact checksums
+        run: |
+          (cd build && find . -type f -print0 | sort -z | xargs -0 sha256sum) > security-report/SHA256SUMS.txt
+          echo "Artifact files: $(wc -l < security-report/SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifact for deployment job
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: build
+          if-no-files-found: error
+
+      - name: Upload security report
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact-name }}-security-report
+          path: security-report
+          if-no-files-found: error
+
+      - name: Enforce audit result
+        if: inputs.fail-on-audit && steps.audit.outputs.status != '0'
+        run: |
+          echo "::error title=npm audit::High or critical vulnerabilities found in production dependencies."
+          exit 1
