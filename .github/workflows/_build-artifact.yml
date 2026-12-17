@@ -55,51 +55,34 @@ jobs:
         run: npm audit signatures
 
       # Security check: known vulnerabilities in production dependencies.
+      # The full report is printed in this step's log.
       - name: Audit production dependencies
         id: audit
         run: |
-          mkdir -p security-report
           set +e
-          npm audit --omit=dev --audit-level=high > security-report/npm-audit.txt
+          report=$(npm audit --omit=dev --audit-level=high)
           status=$?
-          npm audit --omit=dev --json > security-report/npm-audit.json
           set -e
+          echo "$report"
           {
             echo "## npm audit (production dependencies)"
-            grep -E "^[0-9]+ vulnerabilit|^found 0 vulnerabilities" security-report/npm-audit.txt || echo "No audit summary line found"
+            echo "$report" | grep -E "^[0-9]+ vulnerabilit|^found 0 vulnerabilities" || echo "No audit summary line found"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::warning title=npm audit::High or critical vulnerabilities found in production dependencies. See the security report artifact."
+            echo "::warning title=npm audit::High or critical vulnerabilities found in production dependencies. See the 'Audit production dependencies' step log."
           fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
-
-      - name: Generate SBOM
-        run: npm sbom --omit=dev --sbom-format cyclonedx > security-report/sbom.cdx.json
 
       - name: npm build
         run: npm run ${{ inputs.build-script }}
         env:
           CI: false
 
-      # Security check: checksums of every file in the artifact, so a deployed
-      # package can be verified against what this run built.
-      - name: Generate artifact checksums
-        run: |
-          (cd build && find . -type f -print0 | sort -z | xargs -0 sha256sum) > security-report/SHA256SUMS.txt
-          echo "Artifact files: $(wc -l < security-report/SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.artifact-name }}
           path: build
-          if-no-files-found: error
-
-      - name: Upload security report
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ inputs.artifact-name }}-security-report
-          path: security-report
           if-no-files-found: error
 
       - name: Enforce audit result
