@@ -78,6 +78,9 @@
     "react-scripts": "^5.0.0",
     "sass": "^1.109.0"
   },
+  "overrides": {
+    "websocket-driver": "0.8.3"
+  },
   "engines": {
     "node": ">=24",
     "npm": ">=11"
