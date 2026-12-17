@@ -11,6 +11,12 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+    # Major upgrades (React, CoreUI, Highcharts...) need a manual migration.
+    # Security updates are still raised for them.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     groups:
       npm-minor-and-patch:
         update-types:
