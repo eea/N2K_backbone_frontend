@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-scripts/node_modules/workbox-build/build/lib/get-file-details.js b/node_modules/react-scripts/node_modules/workbox-build/build/lib/get-file-details.js
+index 0bee39d..ed5ccdc 100644
+--- a/node_modules/react-scripts/node_modules/workbox-build/build/lib/get-file-details.js
++++ b/node_modules/react-scripts/node_modules/workbox-build/build/lib/get-file-details.js
+@@ -11,7 +11,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
+ };
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.getFileDetails = void 0;
+-const glob_1 = __importDefault(require("glob"));
++// glob 14 (forced by an npm override) has no default export: wrap it as glob 7 was.
++const glob_1 = { default: require("glob") };
+ const upath_1 = __importDefault(require("upath"));
+ const errors_1 = require("./errors");
+ const get_file_size_1 = require("./get-file-size");

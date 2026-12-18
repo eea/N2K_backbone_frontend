@@ -81,21 +81,17 @@
   },
   "overrides": {
     "websocket-driver": "0.8.3",
-    "postcss": "^8.5.35",
-    "resolve-url-loader": "^5.0.0",
-    "serialize-javascript": "^7.1.5",
-    "svgo": "^3.3.5",
-    "webpack-dev-middleware": "^7.4.6",
-    "css-what": "^8.1.0",
-    "uuid": "^11.1.1",
-    "@tootallnate/once": "^2.0.1",
-    "postcss-svgo": "^6.0.3",
-    "workbox-webpack-plugin": "^7.4.1",
-    "workbox-build": {
-      "glob": "^15.0.5"
-    },
-    "cheerio": "1.0.0-rc.12",
-    "webpack-dev-server": "^5.2.7"
+    "webpack-dev-server": "5.2.7",
+    "webpack-dev-middleware": "7.4.6",
+    "nth-check": "2.1.1",
+    "resolve-url-loader": "5.0.0",
+    "serialize-javascript": "7.1.5",
+    "@svgr/webpack": "6.5.1",
+    "css-what": "8.1.0",
+    "glob": "14.0.6",
+    "uuid": "11.1.1",
+    "@tootallnate/once": "2.0.1",
+    "cheerio": "1.0.0-rc.12"
   },
   "jest": {
     "transformIgnorePatterns": [
