@@ -1,6 +1,5 @@
 import ConfigData from '../config.json';
 import { DataLoader } from './DataLoader';
-import CryptoJS from 'crypto-js';
 import { doc } from 'prettier';
 
 export class EULogin {
@@ -60,9 +59,16 @@ export class EULogin {
         return {code: p.get("code")};
     }
 
-    base64URL(string) {
-        return string.toString(CryptoJS.enc.Base64).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
-    }	
+    base64URL(bytes) {
+        let binary = '';
+        bytes.forEach(b => binary += String.fromCharCode(b));
+        return window.btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+    }
+
+    sha256(text) {
+        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+            .then(hash => new Uint8Array(hash));
+    }
 
     generateRandomString(length) {
         var text = "";
@@ -80,12 +86,15 @@ export class EULogin {
     }
 
     generateLoginUrl() {	
-        var codeChallenge = this.base64URL(CryptoJS.SHA256(this.codeVerifier));
         let redirectionUrl = encodeURIComponent(document.location.origin.replace(/\//g, "##"));
-        var cUrl = ConfigData.EULoginServiceUrl + "EULogin/GetLoginUrlByCodeChallenge/redirectionUrl=" + 
-            redirectionUrl +"&code_challenge=" + codeChallenge;
 
-        return this.dl.fetch(cUrl)
+        return this.sha256(this.codeVerifier)
+        .then(hash => {
+            var codeChallenge = this.base64URL(hash);
+            var cUrl = ConfigData.EULoginServiceUrl + "EULogin/GetLoginUrlByCodeChallenge/redirectionUrl=" +
+                redirectionUrl +"&code_challenge=" + codeChallenge;
+            return this.dl.fetch(cUrl);
+        })
         .then(response => response.json())
         .then((a) => {
             if(a?.Success) {
