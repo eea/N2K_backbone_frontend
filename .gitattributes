@@ -1,0 +1,5 @@
+# Keep npm manifests and patch-package patches LF on every platform, so
+# Windows checkouts (core.autocrlf) don't rewrite them.
+package.json text eol=lf
+package-lock.json text eol=lf
+patches/*.patch text eol=lf

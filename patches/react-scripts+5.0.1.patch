@@ -1,0 +1,96 @@
+diff --git a/node_modules/react-scripts/config/webpackDevServer.config.js b/node_modules/react-scripts/config/webpackDevServer.config.js
+index 522a81b..05ef171 100644
+--- a/node_modules/react-scripts/config/webpackDevServer.config.js
++++ b/node_modules/react-scripts/config/webpackDevServer.config.js
+@@ -99,7 +99,14 @@ module.exports = function (proxy, allowedHost) {
+       publicPath: paths.publicUrlOrPath.slice(0, -1),
+     },
+ 
+-    https: getHttpsConfig(),
++    // webpack-dev-server 5: `https` was replaced by `server`.
++    server: (() => {
++      const httpsConfig = getHttpsConfig();
++      if (!httpsConfig) return 'http';
++      return httpsConfig === true
++        ? 'https'
++        : { type: 'https', options: httpsConfig };
++    })(),
+     host,
+     historyApiFallback: {
+       // Paths with dots should still use the history fallback.
+@@ -109,27 +116,47 @@ module.exports = function (proxy, allowedHost) {
+     },
+     // `proxy` is run between `before` and `after` `webpack-dev-server` hooks
+     proxy,
+-    onBeforeSetupMiddleware(devServer) {
++    // webpack-dev-server 5: `onBeforeSetupMiddleware` / `onAfterSetupMiddleware`
++    // were replaced by `setupMiddlewares`.
++    setupMiddlewares(middlewares, devServer) {
++      // Before the built-in middlewares (previously onBeforeSetupMiddleware).
+       // Keep `evalSourceMapMiddleware`
+       // middlewares before `redirectServedPath` otherwise will not have any effect
+       // This lets us fetch source contents from webpack for the error overlay
+-      devServer.app.use(evalSourceMapMiddleware(devServer));
++      middlewares.unshift({
++        name: 'eval-source-map',
++        // webpack-dev-server 5 keeps the compiler stats in `stats` (was `_stats`),
++        // which evalSourceMapMiddleware reads to serve sources to the error overlay.
++        middleware: evalSourceMapMiddleware({
++          get _stats() {
++            return devServer.stats;
++          },
++        }),
++      });
+ 
+       if (fs.existsSync(paths.proxySetup)) {
+         // This registers user provided middleware for proxy reasons
+         require(paths.proxySetup)(devServer.app);
+       }
+-    },
+-    onAfterSetupMiddleware(devServer) {
++
++      // After the built-in middlewares (previously onAfterSetupMiddleware).
+       // Redirect to `PUBLIC_URL` or `homepage` from `package.json` if url not match
+-      devServer.app.use(redirectServedPath(paths.publicUrlOrPath));
++      middlewares.push({
++        name: 'redirect-served-path',
++        middleware: redirectServedPath(paths.publicUrlOrPath),
++      });
+ 
+       // This service worker file is effectively a 'no-op' that will reset any
+       // previous service worker registered for the same host:port combination.
+       // We do this in development to avoid hitting the production cache if
+       // it used the same host and port.
+       // https://github.com/facebook/create-react-app/issues/2272#issuecomment-302832432
+-      devServer.app.use(noopServiceWorkerMiddleware(paths.publicUrlOrPath));
++      middlewares.push({
++        name: 'noop-service-worker',
++        middleware: noopServiceWorkerMiddleware(paths.publicUrlOrPath),
++      });
++
++      return middlewares;
+     },
+   };
+ };
+diff --git a/node_modules/react-scripts/scripts/start.js b/node_modules/react-scripts/scripts/start.js
+index 8b9a2c2..3424c7b 100644
+--- a/node_modules/react-scripts/scripts/start.js
++++ b/node_modules/react-scripts/scripts/start.js
+@@ -141,7 +141,7 @@ checkBrowsers(paths.appPath, isInteractive)
+ 
+     ['SIGINT', 'SIGTERM'].forEach(function (sig) {
+       process.on(sig, function () {
+-        devServer.close();
++        devServer.stop(); // webpack-dev-server 5: close() was removed
+         process.exit();
+       });
+     });
+@@ -149,7 +149,7 @@ checkBrowsers(paths.appPath, isInteractive)
+     if (process.env.CI !== 'true') {
+       // Gracefully exit when stdin ends
+       process.stdin.on('end', function () {
+-        devServer.close();
++        devServer.stop(); // webpack-dev-server 5: close() was removed
+         process.exit();
+       });
+     }

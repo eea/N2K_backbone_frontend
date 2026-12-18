@@ -69,9 +69,10 @@ const SiteGraph = (props) => {
         },
         tooltip: {
             formatter: function () {
-                return '<b>' + this.x + '</b><br/>' +
+                // Highcharts 12+ gives the category index in `this.x`; `this.key` is the category name.
+                return '<b>' + this.key + '</b><br/>' +
                     this.series.name + ' changes: ' + '<b>' + this.y + '</b>' + '<br/>' +
-                    'Affected sites: ' + '<b>' + getNumSites(this.x, this.series.name) + '</b>';
+                    'Affected sites: ' + '<b>' + getNumSites(this.key, this.series.name) + '</b>';
             }
         },
         plotOptions: {
