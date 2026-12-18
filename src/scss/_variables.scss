@@ -57,3 +57,16 @@ $sidebar-nav-link-color: $black !default;
 $sidebar-nav-link-hover-color: $emphasis !default;
 $sidebar-nav-link-active-color: $emphasis !default;
 $sidebar-nav-link-active-bg: $primary-25 !default;
+
+// CoreUI's escape-svg() leaves `%` unencoded, but Sass now writes mixed colours
+// as rgb(50%, 70%, 80%), which makes the inline SVG data URIs invalid (the
+// minifier warns "Non-whitespace before first tag"). Encode `%` first, before
+// the other replacements add their own `%` escapes.
+$escaped-characters: (
+  ("%", "%25"),
+  ("<", "%3c"),
+  (">", "%3e"),
+  ("#", "%23"),
+  ("(", "%28"),
+  (")", "%29"),
+) !default;
